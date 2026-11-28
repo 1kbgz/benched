@@ -16,6 +16,8 @@ docs/src/how-to/migrate-from-asv.md
 
 docs/src/how-to/customize-sphinx-report.md
 
+docs/src/how-to/embed-benchx-comparison.md
+
 
 ```
 
