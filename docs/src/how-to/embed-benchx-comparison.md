@@ -55,17 +55,21 @@ run: series-sum
 
 ## Reproduce the example
 
-From the Benched checkout, install pandas, Polars, and BenchX in the Python environment used for measurement. The saved example used pandas 3.1.1, Polars 2.2.0, and [BenchX at 84595be](https://github.com/benchx-dev/benchx/tree/84595be887a814ac400a79814b26f0525040bbf8).
+BenchX's pyperf adapter runs the same `bench_series_sum(implementation, size)`
+function used by the [pytest example](customize-sphinx-report.md#publish-a-standalone-pandas-and-polars-comparison).
+The module constructs the six Int64 series when it loads. Each timed call looks up
+the requested series and sums it. Run the following from the Benched checkout
+with pandas, Polars, and BenchX installed. The saved example used pandas 3.1.1, Polars 2.2.0, and [BenchX at 84595be](https://github.com/benchx-dev/benchx/tree/84595be887a814ac400a79814b26f0525040bbf8).
 
 ```bash
 mkdir -p build/series-sum
 export BENCHX_SETUP_FILE="$PWD/build/series-sum/packages.json"
 python -c 'import json; from importlib.metadata import version; print(json.dumps({"packages": {p: version(p) for p in ("pandas", "polars")}}))' > "$BENCHX_SETUP_FILE"
 bx compare . --profile variants --adapter pyperf \
-    --suite docs/examples/benchx/series_sum.py --vary implementation \
+    --suite docs/examples/pytest/series_sum.py --vary implementation \
     --baseline "'pandas'" --rounds 6 --processes 1 --values 3 --min-time 0.01 --warmups 1 \
     --project benched --run-key series-sum --no-ingest --out build/series-sum/results \
     --json > build/series-sum/comparison.json
 ```
 
-The setup file records installed versions with the measurements. Benched uses the version when a side’s parameter value matches a package name. The downloadable example retains all 36 timing measurements. The hostname was anonymized and local artifact references removed before regenerating the comparison. {download}`Benchmark source <../../examples/benchx/series_sum.py>` · {download}`Measurement files <../../examples/benchx/measurements.zip>` · {download}`Comparison document <../../examples/benchx/comparison.json>`
+The setup file records installed versions with the measurements. Benched uses the version when a side’s parameter value matches a package name. The downloadable example retains all 36 timing measurements. The hostname was anonymized and local artifact references removed before regenerating the comparison. {download}`Benchmark source <../../examples/pytest/series_sum.py>` · {download}`Measurement files <../../examples/benchx/measurements.zip>` · {download}`Comparison document <../../examples/benchx/comparison.json>`

@@ -70,8 +70,9 @@ in the same series.
 
 ### Publish a standalone pandas and Polars comparison
 
-This pytest suite timed the sum of an Int64 series at three sizes. Each test built
-the series before timing the sum. The table reads one committed run.
+This table reads a committed pytest-benchmark run. The
+[recorded suite](https://github.com/1kbgz/benched/blob/535c1ec0ceb5f6ab33646677e7db4bc2f4691a51/docs/examples/pytest/test_series_sum.py)
+timed the bound `Series.sum` method at three input sizes.
 
 ```{benched-comparison} ../../examples/pytest/benchmark-results
 ---
@@ -80,8 +81,11 @@ selector: dba5029bc6f64772bf62a5cf33d13cab
 ---
 ```
 
-To repeat the measurement, install Benched, pandas, and Polars in the benchmark
-environment. From `docs/examples/pytest`, run:
+To record a new run, install Benched, pandas, and Polars in the benchmark
+environment. The pytest suite now times the same function as the
+[BenchX pyperf example](embed-benchx-comparison.md#reproduce-the-example).
+Both timers include the lookup of the prepared series and the call to `sum()`.
+Pytest checks the returned sum after timing. From `docs/examples/pytest`, run:
 
 ```bash
 benched run
@@ -90,7 +94,8 @@ benched compare latest --baseline implementation=pandas
 
 Commit the new JSON under `benchmark-results/` and set `:selector:` to its run ID
 when you want to publish it. The documentation build needs only Benched, Sphinx,
-and the saved results. {download}`Benchmark source <../../examples/pytest/test_series_sum.py>` ·
+and the saved results. {download}`Shared workload <../../examples/pytest/series_sum.py>` ·
+{download}`Pytest benchmark <../../examples/pytest/test_series_sum.py>` ·
 {download}`Suite configuration <../../examples/pytest/pyproject.toml>`
 
 ## Keep an embedded report compact
