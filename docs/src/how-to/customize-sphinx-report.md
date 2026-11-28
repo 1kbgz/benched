@@ -28,6 +28,32 @@ Both forms render the interactive report directly in the page. This documentatio
 generated example data is embedded below. Sphinx reports inherit the surrounding
 page's light or dark theme by default.
 
+## Compare implementations from one pytest run
+
+If your benchmark takes a `solver` parameter, select one implementation as the baseline.
+From the project root, check the comparison you want to publish:
+
+```bash
+benched compare latest --results-dir benchmark-results --baseline solver=mosek_qp
+```
+
+Embed the same run with a path relative to the Sphinx page:
+
+```rst
+.. benched-comparison:: ../benchmark-results
+   :baseline: solver=mosek_qp
+```
+
+Each row compares a contender with the baseline at the same values of the remaining
+parameters. The ratio divides the contender value by the baseline value. Benched
+shows which measurements lack a baseline and why a metric is unavailable.
+
+The default is the median from the latest successful run. Use `:selector:` with a
+run ID to pin published results, `:metric:` to choose another statistic such as
+`mean` or `ops`, and `:benchmark:` to filter benchmark IDs, node IDs, or names
+with a glob. For a paired effect and statistical verdict from BenchX, see
+[How to embed a BenchX comparison](embed-benchx-comparison.md).
+
 ## Keep an embedded report compact
 
 Preselect filters with directive options, then list controls that readers should not

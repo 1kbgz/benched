@@ -8,8 +8,10 @@ import pytest
 from sphinx.cmd.build import build_main
 from yardang.cli import build as yardang_build
 
+from benched.cli import main
 from benched.demo import backfill_demo
 from benched.model import load_run
+from benched.query import encode_benchmark_id
 from benched.storage import read_runs, save_run
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -281,11 +283,59 @@ def setup(app):
     assert report["warnings"] == ["Prepared for trend"]
 
 
+def test_sphinx_baseline_matches_cli_and_tracks_latest_run(tmp_path, capsys):
+    source, output = tmp_path / "docs", tmp_path / "html"
+    source.mkdir()
+    _configuration(source)
+    source.joinpath("index.rst").write_text(
+        "Solvers\n=======\n\n.. benched-comparison:: runs\n   :baseline: solver=1\n   :metric: ops\n   :benchmark: *test_solve*\n",
+        encoding="utf-8",
+    )
+    run = load_run(FIXTURES / "canonical-run-v1.json")
+    measurements = []
+    for solver, size, ops in [(1, 10, 50), (2, 10, 75), (3, 10, None), (2, 20, 200)]:
+        parameters = {"solver": solver, "size": size}
+        measurements.append(
+            replace(
+                run.measurements[0],
+                parameters=parameters,
+                stats={"ops": ops},
+                benchmark_id=encode_benchmark_id("test_solve", parameters),
+            )
+        )
+    run = replace(run, measurements=tuple(measurements))
+    results = str(source / "runs")
+    save_run(results, run)
+    assert main(["compare", "latest", "--results-dir", results, "--baseline", "solver=1", "--metric", "ops", "--benchmark", "*test_solve*"]) == 3
+    cli = capsys.readouterr()
+    assert re.search(r"improved\s+50\s+75\s+25\s+\+50.00%", cli.out)
+    assert "no baseline measurement for test_solve" in cli.err
+
+    args = ["-W", "-b", "html", str(source), str(output)]
+    assert build_main(args) == 0
+    page = output / "index.html"
+    html = page.read_text(encoding="utf-8")
+    for cell in ("Run run-001", "solver=1 (ops)", "50 ops/s", "75 ops/s", "1.5×", ">3<", "unavailable", "no baseline measurement for test_solve"):
+        assert cell in html
+    assert "Paired effect" not in html
+    assert "Verdict" not in html
+
+    save_run(results, replace(run, run_id="new-run", started_at="2026-09-01T00:00:00+00:00", ended_at="2026-09-01T00:00:01+00:00"))
+    assert build_main(args) == 0
+    assert "Run new-run" in page.read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize(
     ("options", "message"),
-    [("", "requires :results:"), ("   :results: missing.zip\n", "cannot read BenchX comparison")],
+    [
+        ("", "requires :results:"),
+        ("   :results: missing.zip\n", "cannot read BenchX comparison"),
+        ("   :results: results\n   :baseline: solver=x\n", "choose one comparison source"),
+        ("   :results: results\n   :selector: latest\n", "require a Benched :baseline:"),
+        ("   :baseline: solver\n", "baseline must use KEY=VALUE"),
+    ],
 )
-def test_sphinx_reports_missing_benchx_sources(tmp_path, options, message, capsys):
+def test_sphinx_reports_invalid_comparison_options(tmp_path, options, message, capsys):
     source = tmp_path / "docs"
     source.mkdir()
     _configuration(source)
