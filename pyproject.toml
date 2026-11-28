@@ -43,6 +43,7 @@ develop = [
     "bump-my-version",
     "check-dist",
     "codespell",
+    "fsspec[git]",
     "hatch-js",
     "hatchling",
     "jsonschema>=4.23",
@@ -83,6 +84,7 @@ root = "README.md"
 pages = [
     "docs/src/overview.md",
     "docs/src/how-to/run-in-prepared-environments.md",
+    "docs/src/how-to/publish-results-with-git.md",
     "docs/src/how-to/import-pytest-benchmark.md",
     "docs/src/how-to/migrate-from-asv.md",
     "docs/src/how-to/customize-sphinx-report.md",

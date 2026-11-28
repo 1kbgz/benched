@@ -58,6 +58,8 @@ OPENBLAS_NUM_THREADS = "1"
 remote protocols need their normal backend package and credentials. Backend options
 can be supplied in `[tool.benched.storage_options]`, but environment- or profile-based
 credentials are preferable to secrets in `pyproject.toml`.
+See [How to publish benchmark results with Git](docs/src/how-to/publish-results-with-git.md)
+to keep published runs in the suite repository and pin the history used by Sphinx.
 
 `[tool.benched.env]` values override the parent environment for benchmark execution
 and collection without modifying the parent process.

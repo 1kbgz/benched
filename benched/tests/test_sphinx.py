@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 from zipfile import ZipFile
@@ -78,6 +79,36 @@ def test_sphinx_embeds_multiple_prepared_reports_with_relative_assets(tmp_path):
     assert len(reports) == 1
     assert output.joinpath("_static/benched/benched.js").is_file()
     assert output.joinpath("_static/benched/benched.css").is_file()
+
+
+def test_sphinx_reads_pinned_git_results_from_configured_repository(tmp_path):
+    pytest.importorskip("pygit2")
+    repo = tmp_path / "history"
+    source = tmp_path / "docs"
+    output = tmp_path / "html"
+    source.mkdir()
+    _configuration(source)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+
+    def commit_run(run_id):
+        run = replace(load_run(FIXTURES / "canonical-run-v1.json"), run_id=run_id)
+        save_run(str(repo / "results"), run)
+        subprocess.run(["git", "add", "results"], cwd=repo, check=True)
+        subprocess.run(
+            ["git", "-c", "user.name=Benched", "-c", "user.email=benched@example.invalid", "commit", "-qm", run_id],
+            cwd=repo,
+            check=True,
+        )
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+
+    first = commit_run("first")
+    commit_run("second")
+    (source / "pyproject.toml").write_text(f"[tool.benched.storage_options]\npath = {json.dumps(str(repo))}\n", encoding="utf-8")
+    (source / "index.rst").write_text(f"History\n=======\n\n.. benched:: git://{first}@results\n", encoding="utf-8")
+
+    assert build_main(["-W", "-b", "html", str(source), str(output)]) == 0
+    report = json.loads(_embedded_report_path(output).read_bytes())
+    assert report["source_run_ids"] == ["first"]
 
 
 def test_sphinx_compiles_existing_results_with_selectors(tmp_path):
