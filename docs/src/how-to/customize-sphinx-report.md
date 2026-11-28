@@ -68,6 +68,31 @@ revision, including whether the checkout had local changes. Keep implementation
 parameters stable (for example, `pandas`) so results from library upgrades appear
 in the same series.
 
+### Publish a standalone pandas and Polars comparison
+
+This pytest suite timed the sum of an Int64 series at three sizes. Each test built
+the series before timing the sum. The table reads one committed run.
+
+```{benched-comparison} ../../examples/pytest/benchmark-results
+---
+baseline: implementation=pandas
+selector: dba5029bc6f64772bf62a5cf33d13cab
+---
+```
+
+To repeat the measurement, install Benched, pandas, and Polars in the benchmark
+environment. From `docs/examples/pytest`, run:
+
+```bash
+benched run
+benched compare latest --baseline implementation=pandas
+```
+
+Commit the new JSON under `benchmark-results/` and set `:selector:` to its run ID
+when you want to publish it. The documentation build needs only Benched, Sphinx,
+and the saved results. {download}`Benchmark source <../../examples/pytest/test_series_sum.py>` ·
+{download}`Suite configuration <../../examples/pytest/pyproject.toml>`
+
 ## Keep an embedded report compact
 
 Preselect filters with directive options, then list controls that readers should not

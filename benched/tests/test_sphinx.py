@@ -9,6 +9,7 @@ from sphinx.cmd.build import build_main
 from yardang.cli import build as yardang_build
 
 from benched.cli import main
+from benched.compare import compare_baseline
 from benched.demo import backfill_demo
 from benched.model import load_run
 from benched.query import encode_benchmark_id
@@ -409,6 +410,19 @@ def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch
     for cell in ("pandas 3.1.1", "polars 2.2.0", "1000000", "improved", "-92.17%", "no-change-detected", "env-mismatch"):
         assert cell in comparison_page
     customize_page = output.joinpath("docs/src/how-to/customize-sphinx-report.html").read_text(encoding="utf-8")
+    example_runs = read_runs(str(PROJECT_ROOT / "docs/examples/pytest/benchmark-results"))
+    run = next(stored.run for stored in example_runs if stored.run.run_id == "dba5029bc6f64772bf62a5cf33d13cab")
+    comparison = compare_baseline(run, key="implementation", value="pandas")
+    assert run.suite.revision and run.suite.revision in customize_page
+    assert set(run.environment.packages) == {"pandas", "polars"}
+    for name, version in run.environment.packages.items():
+        assert f"{name} {version}" in customize_page
+    assert len(comparison.differences) == 3
+    for difference in comparison.differences:
+        assert difference.base is not None and difference.head is not None and difference.ratio is not None
+        assert f"{difference.base:.4g} seconds" in customize_page
+        assert f"{difference.head:.4g} seconds" in customize_page
+        assert f"{difference.ratio:.3g}×" in customize_page
     assert "<benched-report " in customize_page
     assert 'view="trend" metric="median" x-axis="version"' in customize_page
     assert 'data-theme="inherit"' in customize_page
