@@ -269,7 +269,14 @@ def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> li
             row.append(difference.reason or "")
         rows.append(row)
     table = _comparison_table(f"Run {run.run_id} compared with {options['baseline']}", headers, rows)
-    return [table, *(nodes.paragraph(text=warning) for warning in comparison.warnings)]
+    notes = []
+    if run.environment.packages:
+        versions = ", ".join(f"{name} {version}" for name, version in sorted(run.environment.packages.items()))
+        notes.append(f"Packages: {versions}")
+    if run.suite.revision:
+        revision = run.suite.revision + (" (dirty working tree)" if run.suite.dirty else "")
+        notes.append(f"Suite revision: {revision}")
+    return [table, *(nodes.paragraph(text=note) for note in (*notes, *comparison.warnings))]
 
 
 class ComparisonDirective(Directive):

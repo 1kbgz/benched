@@ -110,6 +110,7 @@ class EnvironmentInfo:
     platform: str
     architecture: str
     labels: dict[str, str] = field(default_factory=dict)
+    packages: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, value: Any) -> EnvironmentInfo:
@@ -121,6 +122,7 @@ class EnvironmentInfo:
             platform=_string(data.get("platform"), "environment.platform"),
             architecture=_string(data.get("architecture"), "environment.architecture"),
             labels=_labels(data.get("labels", {}), "environment.labels"),
+            packages=_labels(data.get("packages", {}), "environment.packages"),
         )
 
 
@@ -253,6 +255,8 @@ class Run:
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result["measurements"] = [measurement.to_dict() for measurement in self.measurements]
+        if not self.environment.packages:
+            del result["environment"]["packages"]
         result["provenance"]["warnings"] = list(self.provenance.warnings)
         return {"schema_version": result.pop("schema_version"), **result}
 

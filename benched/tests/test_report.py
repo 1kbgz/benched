@@ -48,6 +48,17 @@ def test_report_is_deterministic_across_input_order_and_timezones():
     Draft202012Validator(json.loads(schema_path("report").read_text(encoding="utf-8"))).validate(forward)
 
 
+def test_package_upgrades_share_one_benchmark_series():
+    first, second = _runs()
+    first = replace(first, environment=replace(first.environment, packages={"example": "1.0"}))
+    second = replace(second, environment=replace(second.environment, packages={"example": "2.0"}))
+
+    report = compile_report((first, second))
+    assert [run["environment"]["packages"] for run in report.runs] == [{"example": "1.0"}, {"example": "2.0"}]
+    assert len(report.benchmarks) == 1
+    assert [point["run_id"] for point in report.benchmarks[0]["series"]] == ["first", "second"]
+
+
 def test_report_applies_measurement_filters():
     first, second = _runs()
 

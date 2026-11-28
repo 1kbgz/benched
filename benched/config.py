@@ -51,6 +51,7 @@ class Config:
     env: dict[str, str] = field(default_factory=dict)
     aliases: AliasesConfig = field(default_factory=AliasesConfig)
     reports: dict[str, ReportPreset] = field(default_factory=dict)
+    packages: tuple[str, ...] = ()
 
 
 def _find_pyproject(start: Path) -> Path | None:
@@ -220,6 +221,9 @@ def load_config(
     raw_paths = config.get("benchmark_paths")
     if not isinstance(raw_paths, list) or not raw_paths or not all(isinstance(item, str) and item for item in raw_paths):
         raise ConfigError("tool.benched.benchmark_paths must be a non-empty array of strings")
+    packages = config.get("packages", [])
+    if not isinstance(packages, list) or not all(isinstance(name, str) and name.strip() for name in packages):
+        raise ConfigError("tool.benched.packages must be an array of distribution names")
     results_dir = _optional_string(config.get("results_dir"), "tool.benched.results_dir")
     if results_dir is None:
         raise ConfigError("tool.benched.results_dir is required")
@@ -233,6 +237,7 @@ def load_config(
         project_version=project_version,
         suite=_identity(config.get("suite"), "tool.benched.suite"),
         subject=_identity(config.get("subject"), "tool.benched.subject"),
+        packages=tuple(packages),
         env=_subprocess_environment(config.get("env")),
         aliases=_aliases(config.get("aliases")),
         reports={name: _report_preset(name, table) for name, table in _table(config.get("reports"), "tool.benched.reports").items()},

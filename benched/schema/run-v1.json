@@ -92,6 +92,7 @@
         "python_version": { "type": "string", "minLength": 1 },
         "platform": { "type": "string", "minLength": 1 },
         "architecture": { "type": "string", "minLength": 1 },
+        "packages": { "$ref": "#/$defs/labels" },
         "labels": { "$ref": "#/$defs/labels" }
       }
     },

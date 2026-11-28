@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 from benched import __version__
 from benched.pytest_plugin import pytest_benchmark_update_json, pytest_collection_finish
@@ -7,7 +8,7 @@ from benched.pytest_plugin import pytest_benchmark_update_json, pytest_collectio
 def test_adds_benched_metadata_to_pytest_benchmark_json():
     output = {}
 
-    pytest_benchmark_update_json(None, None, output)
+    pytest_benchmark_update_json(SimpleNamespace(getoption=lambda name: []), None, output)
 
     assert output == {"benched": {"version": __version__}}
 

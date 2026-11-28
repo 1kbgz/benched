@@ -114,7 +114,8 @@ def run_benchmarks(
     started_at = _now()
     with tempfile.TemporaryDirectory(prefix="benched-") as temporary_directory:
         raw_path = Path(temporary_directory) / "pytest-benchmark.json"
-        arguments = _pytest_arguments(config, pytest_args)
+        package_options = tuple(f"--benched-package={name}" for name in config.packages)
+        arguments = _pytest_arguments(config, package_options + pytest_args)
         arguments.append(f"--benchmark-json={raw_path}")
         if not mixed:
             arguments.append("--benchmark-only")
