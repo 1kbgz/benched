@@ -287,8 +287,9 @@ def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
     example = PROJECT_ROOT / "docs/examples/benchx"
     comparison = source / "comparison.json"
     shutil.copyfile(example / comparison.name, comparison)
+    shutil.copyfile(example / "measurements.zip", source / "measurements.zip")
     source.joinpath("index.rst").write_text(
-        f"Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: {example / 'measurements.zip'}\n",
+        "Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: measurements.zip\n",
         encoding="utf-8",
     )
     args = ["-W", "-b", "html", str(source), str(output)]
