@@ -78,7 +78,7 @@ def _compile_source(argument: str, source_directory: Path, options: dict[str, An
 
     filters = RunFilters(statuses=("success",), benchmark=options.get("benchmark-filter"))
     stored_runs = apply_aliases(
-        read_runs(_source_url(argument, source_directory)),
+        read_runs(_source_url(argument, source_directory), storage_options=config.storage_options),
         benchmarks=config.aliases.benchmarks,
         parameters=config.aliases.parameters,
     )
