@@ -14,6 +14,7 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
+from .benchx import load_comparison
 from .config import Config, load_config
 from .model import Report, load_report
 from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, resolve_selector
@@ -183,6 +184,72 @@ class BenchedDirective(Directive):
         return [node]
 
 
+class ComparisonDirective(Directive):
+    required_arguments = 1
+    final_argument_whitespace = True
+    option_spec = {"results": directives.unchanged_required, "benchmark": directives.unchanged_required}  # noqa: RUF012
+
+    def run(self) -> list[nodes.Node]:
+        env = self.state.document.settings.env
+        base = Path(self.state.document.current_source).parent
+        if "results" not in self.options:
+            raise self.error("benched-comparison requires :results: with the BenchX measurement directory or ZIP file")
+        comparison_file = base / self.arguments[0]
+        results = base / self.options["results"]
+        for source in (comparison_file, results):
+            if source.is_dir():
+                env.note_reread()
+            else:
+                env.note_dependency(str(source.resolve()))
+        try:
+            report = load_comparison(comparison_file, results, self.options.get("benchmark"))
+        except Exception as error:
+            raise self.error(f"cannot read BenchX comparison: {error}") from error
+
+        table = nodes.table()
+        table += nodes.title(text=f"{report.contender} compared with {report.baseline}")
+        parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
+        headers = [
+            "Benchmark",
+            *parameters,
+            "Quantity",
+            f"{report.baseline} (median)",
+            f"{report.contender} (median)",
+            "Ratio",
+            "Paired effect",
+            "Verdict",
+        ]
+        group = nodes.tgroup(cols=len(headers))
+        table += group
+        for _ in headers:
+            group += nodes.colspec(colwidth=1)
+
+        def cells(values):
+            return nodes.row("", *(nodes.entry("", nodes.paragraph(text=str(value))) for value in values))
+
+        group += nodes.thead("", cells(headers))
+        body = nodes.tbody()
+        group += body
+        for row in report.rows:
+            ratio = row.contender / row.baseline if row.contender is not None and row.baseline else None
+            verdict = row.verdict + (f" ({row.reason})" if row.reason else "")
+            if row.caveats:
+                verdict += " [" + ", ".join(row.caveats) + "]"
+            body += cells(
+                [
+                    row.workload,
+                    *(row.parameters.get(key, "—") for key in parameters),
+                    row.quantity,
+                    *(f"{value:.4g} {row.unit}" if value is not None else "—" for value in (row.baseline, row.contender)),
+                    f"{ratio:.3g}×" if ratio is not None else "—",
+                    f"{row.effect:+.2%}" if row.effect is not None else "—",
+                    verdict,
+                ]
+            )
+        method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
+        return [table, nodes.paragraph(text=method)]
+
+
 def _visit_html(translator: Any, node: BenchedReportNode) -> None:
     page = translator.builder.get_target_uri(node["docname"])
     source = relative_uri(page, node["target"])
@@ -221,6 +288,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_event("benched-process-report")
     app.add_node(BenchedReportNode, html=(_visit_html, _depart_html))
     app.add_directive("benched", BenchedDirective)
+    app.add_directive("benched-comparison", ComparisonDirective)
     app.add_css_file("benched/benched.css")
     app.add_js_file("benched/benched.js", type="module")
     app.connect("builder-inited", _copy_assets)

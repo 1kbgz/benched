@@ -1,0 +1,467 @@
+{
+ "schema_version": "benchx/comparison-document/0.1.0",
+ "selector": {
+  "name": "benchx/run-profile",
+  "version": "v1",
+  "params": {
+   "run_key": "series-sum",
+   "profile": "variants",
+   "baseline": "'pandas'",
+   "parameter": "implementation"
+  }
+ },
+ "method": {
+  "name": "benchx/paired-relative",
+  "version": "v2",
+  "configuration": {
+   "k": 3.0,
+   "min_rounds": 4
+  }
+ },
+ "estimator": {
+  "name": "median",
+  "method_version": "benchx/median/v1",
+  "input_level": "observations"
+ },
+ "identity_schema": "benchx/profile/variants/v1+benchx/benchx-identity/v1",
+ "local_only": false,
+ "sides": {
+  "varying": "coordinates.workload.parameters.implementation",
+  "baseline": "'pandas'",
+  "contender": "'polars'",
+  "declared": {
+   "baseline": {},
+   "contender": {}
+  }
+ },
+ "units": [
+  {
+   "workload": {
+    "name": "bench_series_sum",
+    "parameters": {
+     "size": "1000"
+    }
+   },
+   "quantity": "wall-time",
+   "series": "4b33e96f78ed9075e58967b3af08874308838732352fc1c4bf35bb64f5a13acf",
+   "attempts": {
+    "baseline": {
+     "success": 6
+    },
+    "contender": {
+     "success": 6
+    }
+   },
+   "method": {
+    "name": "benchx/paired-relative",
+    "version": "v2"
+   },
+   "verdict": "improved",
+   "used": [
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-0"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-11"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-3"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-4"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-7"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-8"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-1"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-10"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-2"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-5"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-6"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-9"
+    }
+   ],
+   "excluded": [],
+   "details": {
+    "rounds": 6,
+    "noise_kind": "standard-error",
+    "noise_source": "paired-rounds",
+    "reference_estimate": 2.2496160276830324e-06,
+    "noise": 0.0035605662930743636,
+    "degrees_of_freedom": 5,
+    "multiplier": 5.50707971246929,
+    "threshold": 0.01960832239749181
+   },
+   "effect": {
+    "measure": "relative",
+    "value": -0.9217383716263597
+   },
+   "unmatched_differences": [],
+   "caveats": [
+    "baseline: env-mismatch",
+    "contender: env-mismatch"
+   ]
+  },
+  {
+   "workload": {
+    "name": "bench_series_sum",
+    "parameters": {
+     "size": "100000"
+    }
+   },
+   "quantity": "wall-time",
+   "series": "a1262345f32d1a8a86bbbeaf06b4eb1fa4186d86dc4d4e0884ef0b14dccb283f",
+   "attempts": {
+    "baseline": {
+     "success": 6
+    },
+    "contender": {
+     "success": 6
+    }
+   },
+   "method": {
+    "name": "benchx/paired-relative",
+    "version": "v2"
+   },
+   "verdict": "no-change-detected",
+   "used": [
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-0"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-11"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-3"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-4"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-7"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-8"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-1"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-10"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-2"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-5"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-6"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-9"
+    }
+   ],
+   "excluded": [],
+   "details": {
+    "rounds": 6,
+    "noise_kind": "standard-error",
+    "noise_source": "paired-rounds",
+    "reference_estimate": 8.985870358912962e-06,
+    "noise": 0.05869968480959208,
+    "degrees_of_freedom": 5,
+    "multiplier": 5.50707971246929,
+    "threshold": 0.3232638433432463
+   },
+   "effect": {
+    "measure": "relative",
+    "value": -0.18078387878147875
+   },
+   "unmatched_differences": [],
+   "caveats": [
+    "baseline: env-mismatch",
+    "contender: env-mismatch"
+   ]
+  },
+  {
+   "workload": {
+    "name": "bench_series_sum",
+    "parameters": {
+     "size": "1000000"
+    }
+   },
+   "quantity": "wall-time",
+   "series": "bc9b042f37634c7bcadcd5b6e0b863d2fcb1f33fc45c9a30f0ac4ee8ecbe69d3",
+   "attempts": {
+    "baseline": {
+     "success": 6
+    },
+    "contender": {
+     "success": 6
+    }
+   },
+   "method": {
+    "name": "benchx/paired-relative",
+    "version": "v2"
+   },
+   "verdict": "no-change-detected",
+   "used": [
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-0"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-11"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-3"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-4"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-7"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-8"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-1"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-10"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-2"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-5"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-6"
+    },
+    {
+     "producer": "benchx/pyperf-adapter",
+     "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-9"
+    }
+   ],
+   "excluded": [],
+   "details": {
+    "rounds": 6,
+    "noise_kind": "standard-error",
+    "noise_source": "paired-rounds",
+    "reference_estimate": 8.74516601356845e-05,
+    "noise": 0.09128010019970727,
+    "degrees_of_freedom": 5,
+    "multiplier": 5.50707971246929,
+    "threshold": 0.5026867879619719
+   },
+   "effect": {
+    "measure": "relative",
+    "value": -0.022670014333545763
+   },
+   "unmatched_differences": [],
+   "caveats": [
+    "baseline: env-mismatch",
+    "contender: env-mismatch"
+   ]
+  }
+ ],
+ "missing": [],
+ "failed_invariants": [],
+ "exclusions": [],
+ "inputs": [
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-0"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-11"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-3"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-4"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-7"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-8"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-0"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-11"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-3"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-4"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-7"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-8"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-0"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-11"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-3"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-4"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-7"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27pandas%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-8"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-1"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-10"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-2"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-5"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-6"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000%22%7D:wall-time:slot-9"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-1"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-10"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-2"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-5"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-6"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%22100000%22%7D:wall-time:slot-9"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-1"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-10"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-2"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-5"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-6"
+  },
+  {
+   "producer": "benchx/pyperf-adapter",
+   "ingest_key": "series-sum:bench_series_sum/%7B%22implementation%22%3A%22%27polars%27%22%2C%22size%22%3A%221000000%22%7D:wall-time:slot-9"
+  }
+ ]
+}

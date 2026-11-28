@@ -4,6 +4,7 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from sphinx.cmd.build import build_main
 from yardang.cli import build as yardang_build
 
@@ -280,6 +281,49 @@ def setup(app):
     assert report["warnings"] == ["Prepared for trend"]
 
 
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [("", "requires :results:"), ("   :results: missing.zip\n", "cannot read BenchX comparison")],
+)
+def test_sphinx_reports_missing_benchx_sources(tmp_path, options, message, capsys):
+    source = tmp_path / "docs"
+    source.mkdir()
+    _configuration(source)
+    (source / "index.rst").write_text(f"Benchmarks\n==========\n\n.. benched-comparison:: missing.json\n{options}", encoding="utf-8")
+    assert build_main(["-W", "-b", "html", str(source), str(tmp_path / "html")]) != 0
+    assert message in capsys.readouterr().err
+
+
+def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
+    source, output = tmp_path / "docs", tmp_path / "html"
+    source.mkdir()
+    _configuration(source)
+    example = PROJECT_ROOT / "docs/examples/benchx"
+    comparison = source / "comparison.json"
+    shutil.copyfile(example / comparison.name, comparison)
+    shutil.unpack_archive(example / "measurements.zip", source / "results")
+    source.joinpath("index.rst").write_text(
+        "Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: results\n",
+        encoding="utf-8",
+    )
+    args = ["-W", "-b", "html", str(source), str(output)]
+    assert build_main(args) == 0
+    page = output / "index.html"
+    assert "-92.17%" in page.read_text(encoding="utf-8")
+
+    document = json.loads(comparison.read_bytes())
+    unit = document["units"][0]
+    unit.update(verdict="indeterminate", reason="insufficient-rounds")
+    unit.pop("effect")
+    document["local_only"] = True
+    comparison.write_text(json.dumps(document), encoding="utf-8")
+    assert build_main(args) == 0
+    html = page.read_text(encoding="utf-8")
+    assert "indeterminate (insufficient-rounds)" in html
+    assert "local-only comparison" in html
+    assert "-92.17%" not in html
+
+
 def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch):
     output = tmp_path / "html"
     seed = PROJECT_ROOT / "build" / "docs-seed-results"
@@ -296,6 +340,9 @@ def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch
     assert "Benched report example" in example_page
     assert "<benched-report " in example_page
     assert 'view="trend" metric="median" x-axis="version"' in example_page
+    comparison_page = output.joinpath("docs/src/how-to/embed-benchx-comparison.html").read_text(encoding="utf-8")
+    for cell in ("pandas 3.1.1", "polars 2.2.0", "1000000", "improved", "-92.17%", "no-change-detected", "env-mismatch"):
+        assert cell in comparison_page
     customize_page = output.joinpath("docs/src/how-to/customize-sphinx-report.html").read_text(encoding="utf-8")
     assert "<benched-report " in customize_page
     assert 'view="trend" metric="median" x-axis="version"' in customize_page
