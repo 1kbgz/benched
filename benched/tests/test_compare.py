@@ -158,6 +158,16 @@ def test_baseline_pairs_variants_by_remaining_parameters():
     assert result.warnings == ("no baseline measurement for tests/test_solver.py::test_solve|size=30&solver=%22internal%22",)
 
 
+@pytest.mark.parametrize(("metric", "expected"), [("median", [2.0, 0.75]), ("peak_memory", [1.0, 1.0])])
+def test_baseline_selects_timing_or_peak_memory_from_paired_measurements(metric, expected):
+    run = _solver_run()
+    memory = tuple(replace(m, benchmark_id=m.benchmark_id + ":peak-memory", unit="bytes", stats={"peak_memory": 1024}) for m in run.measurements)
+    result = compare_baseline(replace(run, measurements=run.measurements + memory), key="solver", value="mosek", metric=metric)
+
+    assert [difference.ratio for difference in result.differences] == expected
+    assert len(result.warnings) == 1
+
+
 def test_baseline_respects_measurement_filters():
     result = compare_baseline(_solver_run(), key="solver", value="mosek", filters=RunFilters(parameters={"size": 10}))
 

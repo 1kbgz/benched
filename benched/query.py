@@ -17,6 +17,16 @@ class QueryError(ValueError):
     """Raised when run filters or selectors do not resolve deterministically."""
 
 
+def parse_parameter(expression: str, *, label: str = "parameter") -> tuple[str, Any]:
+    key, separator, raw = expression.partition("=")
+    if not separator or not key:
+        raise QueryError(f"{label} must use KEY=VALUE: {expression!r}")
+    try:
+        return key, json.loads(raw)
+    except json.JSONDecodeError:
+        return key, raw
+
+
 def encode_benchmark_id(base: str, parameters: Mapping[str, Any]) -> str:
     if not parameters:
         return base

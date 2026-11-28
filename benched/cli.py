@@ -25,7 +25,7 @@ from .config import Config, ConfigError, load_config
 from .export import ExportError, tabulate, write_csv, write_parquet
 from .hooks import PluginError
 from .pytest_import import PytestImportError, PytestImportOptions, import_pytest_benchmarks
-from .query import QueryError, RunFilters, apply_aliases, filter_measurements, filter_runs, latest_measurements, resolve_selector
+from .query import QueryError, RunFilters, apply_aliases, filter_measurements, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import ReportError, generate_report
 from .reporters import ReporterError
 from .runner import RunnerError, collect_benchmarks, run_benchmarks
@@ -78,23 +78,6 @@ def _add_filters(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--parameter", action="append", default=[], metavar="KEY=VALUE")
 
 
-def _parameter_value(raw: str) -> object:
-    try:
-        return json.loads(raw)
-    except json.JSONDecodeError:
-        return raw
-
-
-def _parameter_filters(values: Sequence[str]) -> dict[str, object]:
-    parameters: dict[str, object] = {}
-    for value in values:
-        key, separator, raw_item = value.partition("=")
-        if not separator or not key:
-            raise QueryError(f"parameter must use KEY=VALUE: {value!r}")
-        parameters[key] = _parameter_value(raw_item)
-    return parameters
-
-
 def _read_runs(config: Config):
     stored_runs = read_runs(config.results_dir, storage_options=config.storage_options)
     return apply_aliases(stored_runs, benchmarks=config.aliases.benchmarks, parameters=config.aliases.parameters)
@@ -108,7 +91,7 @@ def _filters(options: argparse.Namespace) -> RunFilters:
         statuses=tuple(options.status),
         benchmark=options.benchmark,
         group=options.group,
-        parameters=_parameter_filters(options.parameter),
+        parameters=dict(parse_parameter(value) for value in options.parameter),
     )
 
 
@@ -231,11 +214,9 @@ def _compare(arguments: list[str]) -> int:
             raise CompareError("--baseline compares within a single run; pass one run selector")
         if options.fail_if is not None:
             raise CompareError("--baseline cannot be combined with --fail-if")
-        key, separator, raw_value = options.baseline.partition("=")
-        if not separator or not key:
-            raise CompareError(f"baseline must use KEY=VALUE: {options.baseline!r}")
+        key, value = parse_parameter(options.baseline, label="baseline")
         run = resolve_selector(stored_runs, options.base, filters=selector_filters).run
-        comparison = compare_baseline(run, key=key, value=_parameter_value(raw_value), metric=options.metric or "median", filters=filters)
+        comparison = compare_baseline(run, key=key, value=value, metric=options.metric or "median", filters=filters)
         _print_comparison(comparison, header=f"run {run.run_id}  baseline {options.baseline}  metric {comparison.metric}")
         if any(difference.status == "incompatible" for difference in comparison.differences):
             return EXIT_INCOMPATIBLE

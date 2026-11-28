@@ -5,7 +5,7 @@ from math import isfinite
 from typing import Any, Literal
 
 from .model import Measurement, Run
-from .query import RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
+from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
 
 SUPPORTED_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory")
 
@@ -179,8 +179,11 @@ def compare_baseline(
 
     baselines: dict[str, Measurement] = {}
     variants: dict[str, list[Measurement]] = {}
+    # The runner records peak memory beside the timing from the same benchmark.
+    memory_ids = {measurement.benchmark_id for measurement in run.measurements if measurement.benchmark_id.endswith(PEAK_MEMORY_SUFFIX)}
+    skip_ids = {name.removesuffix(PEAK_MEMORY_SUFFIX) for name in memory_ids} if metric == "peak_memory" else memory_ids
     for measurement in filter_measurements(run, filters or RunFilters()):
-        if key not in measurement.parameters:
+        if measurement.benchmark_id in skip_ids or key not in measurement.parameters:
             continue
         pair = _pair_id(measurement, key)
         if measurement.parameters[key] == value:

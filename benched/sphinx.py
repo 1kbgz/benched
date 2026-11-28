@@ -14,15 +14,15 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
-from .benchx import load_comparison
+from .benchx import VariantComparison, load_comparison
+from .compare import SUPPORTED_METRICS, compare_baseline
 from .config import Config, load_config
 from .model import Report, load_report
-from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, resolve_selector
+from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, parse_parameter, resolve_selector, split_benchmark_id
 from .report import compile_report
 from .storage import read_runs
 
 _VIEWS = ("overview", "trend", "comparison")
-_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory")
 _X_AXES = ("version", "time")
 _THEMES = ("inherit", "light", "dark")
 _CONTROLS = ("view", "metric", "x-axis", "benchmark", "machine", "python", "memory", "theme")
@@ -141,7 +141,7 @@ class BenchedDirective(Directive):
     has_content = False
     option_spec = {  # noqa: RUF012
         "view": _choice(_VIEWS),
-        "metric": _choice(_METRICS),
+        "metric": _choice(SUPPORTED_METRICS),
         "x-axis": _choice(_X_AXES),
         "benchmark": directives.unchanged_required,
         "benchmark-filter": directives.unchanged_required,
@@ -184,16 +184,120 @@ class BenchedDirective(Directive):
         return [node]
 
 
+def _comparison_table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table:
+    table = nodes.table()
+    table += nodes.title(text=title)
+    group = nodes.tgroup(cols=len(headers))
+    table += group
+    for _ in headers:
+        group += nodes.colspec(colwidth=1)
+
+    def cells(values):
+        return nodes.row("", *(nodes.entry("", nodes.paragraph(text=value)) for value in values))
+
+    group += nodes.thead("", cells(headers))
+    group += nodes.tbody("", *(cells(row) for row in rows))
+    return table
+
+
+def _comparison_values(base: float | None, head: float | None, unit: str, ratio: float | None) -> list[str]:
+    return [
+        *(f"{value:.4g} {unit}" if value is not None else "—" for value in (base, head)),
+        f"{ratio:.3g}×" if ratio is not None else "—",
+    ]
+
+
+def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
+    parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
+    headers = [
+        "Benchmark",
+        *parameters,
+        "Quantity",
+        f"{report.baseline} (median)",
+        f"{report.contender} (median)",
+        "Ratio",
+        "Paired effect",
+        "Verdict",
+    ]
+    rows = []
+    for row in report.rows:
+        ratio = row.contender / row.baseline if row.contender is not None and row.baseline else None
+        verdict = row.verdict + (f" ({row.reason})" if row.reason else "")
+        if row.caveats:
+            verdict += " [" + ", ".join(row.caveats) + "]"
+        rows.append(
+            [
+                row.workload,
+                *(str(row.parameters.get(key, "—")) for key in parameters),
+                row.quantity,
+                *_comparison_values(row.baseline, row.contender, row.unit, ratio),
+                f"{row.effect:+.2%}" if row.effect is not None else "—",
+                verdict,
+            ]
+        )
+    table = _comparison_table(f"{report.contender} compared with {report.baseline}", headers, rows)
+    method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
+    return [table, nodes.paragraph(text=method)]
+
+
+def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
+    key, value = parse_parameter(options["baseline"], label="baseline")
+    config = load_config(start=directory)
+    stored = read_runs(_source_url(source, directory), storage_options=config.storage_options)
+    stored = apply_aliases(stored, benchmarks=config.aliases.benchmarks, parameters=config.aliases.parameters)
+    run = resolve_selector(stored, options.get("selector", "latest")).run
+    metric = options.get("metric", "median")
+    comparison = compare_baseline(run, key=key, value=value, metric=metric, filters=RunFilters(benchmark=options.get("benchmark")))
+    by_id = {measurement.benchmark_id: measurement for measurement in run.measurements}
+    contenders = [by_id[difference.benchmark_id] for difference in comparison.differences]
+    parameters = list(dict.fromkeys(name for contender in contenders for name in contender.parameters if name != key))
+    headers = ["Benchmark", *parameters, key, f"{options['baseline']} ({metric})", f"Contender ({metric})", "Ratio"]
+    has_reasons = any(difference.reason for difference in comparison.differences)
+    if has_reasons:
+        headers.append("Reason")
+    rows = []
+    for difference, measurement in zip(comparison.differences, contenders, strict=True):
+        workload, suffix = split_benchmark_id(difference.benchmark_id)
+        unit = "ops/s" if metric == "ops" else difference.unit
+        row = [
+            workload + suffix,
+            *(str(measurement.parameters.get(name, "—")) for name in parameters),
+            str(measurement.parameters[key]),
+            *_comparison_values(difference.base, difference.head, unit, difference.ratio),
+        ]
+        if has_reasons:
+            row.append(difference.reason or "")
+        rows.append(row)
+    table = _comparison_table(f"Run {run.run_id} compared with {options['baseline']}", headers, rows)
+    return [table, *(nodes.paragraph(text=warning) for warning in comparison.warnings)]
+
+
 class ComparisonDirective(Directive):
     required_arguments = 1
     final_argument_whitespace = True
-    option_spec = {"results": directives.unchanged_required, "benchmark": directives.unchanged_required}  # noqa: RUF012
+    option_spec = {  # noqa: RUF012
+        "results": directives.unchanged_required,
+        "benchmark": directives.unchanged_required,
+        "baseline": directives.unchanged_required,
+        "selector": directives.unchanged_required,
+        "metric": _choice(SUPPORTED_METRICS),
+    }
 
     def run(self) -> list[nodes.Node]:
         env = self.state.document.settings.env
         base = Path(self.state.document.current_source).parent
+        if "baseline" in self.options:
+            if "results" in self.options:
+                raise self.error("choose one comparison source: :baseline: for Benched or :results: for BenchX")
+            _note_source_dependencies(env, self.arguments[0], base)
+            try:
+                return _baseline_table(self.arguments[0], base, self.options)
+            except Exception as error:
+                raise self.error(f"cannot prepare Benched baseline comparison: {error}") from error
         if "results" not in self.options:
-            raise self.error("benched-comparison requires :results: with the BenchX measurement directory or ZIP file")
+            raise self.error("benched-comparison requires :results: for BenchX or :baseline: for Benched")
+        if "selector" in self.options or "metric" in self.options:
+            raise self.error(":selector: and :metric: require a Benched :baseline:")
         comparison_file = base / self.arguments[0]
         results = base / self.options["results"]
         for source in (comparison_file, results):
@@ -202,52 +306,9 @@ class ComparisonDirective(Directive):
             else:
                 env.note_dependency(str(source.resolve()))
         try:
-            report = load_comparison(comparison_file, results, self.options.get("benchmark"))
+            return _benchx_table(load_comparison(comparison_file, results, self.options.get("benchmark")))
         except Exception as error:
             raise self.error(f"cannot read BenchX comparison: {error}") from error
-
-        table = nodes.table()
-        table += nodes.title(text=f"{report.contender} compared with {report.baseline}")
-        parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
-        headers = [
-            "Benchmark",
-            *parameters,
-            "Quantity",
-            f"{report.baseline} (median)",
-            f"{report.contender} (median)",
-            "Ratio",
-            "Paired effect",
-            "Verdict",
-        ]
-        group = nodes.tgroup(cols=len(headers))
-        table += group
-        for _ in headers:
-            group += nodes.colspec(colwidth=1)
-
-        def cells(values):
-            return nodes.row("", *(nodes.entry("", nodes.paragraph(text=str(value))) for value in values))
-
-        group += nodes.thead("", cells(headers))
-        body = nodes.tbody()
-        group += body
-        for row in report.rows:
-            ratio = row.contender / row.baseline if row.contender is not None and row.baseline else None
-            verdict = row.verdict + (f" ({row.reason})" if row.reason else "")
-            if row.caveats:
-                verdict += " [" + ", ".join(row.caveats) + "]"
-            body += cells(
-                [
-                    row.workload,
-                    *(row.parameters.get(key, "—") for key in parameters),
-                    row.quantity,
-                    *(f"{value:.4g} {row.unit}" if value is not None else "—" for value in (row.baseline, row.contender)),
-                    f"{ratio:.3g}×" if ratio is not None else "—",
-                    f"{row.effect:+.2%}" if row.effect is not None else "—",
-                    verdict,
-                ]
-            )
-        method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
-        return [table, nodes.paragraph(text=method)]
 
 
 def _visit_html(translator: Any, node: BenchedReportNode) -> None:
