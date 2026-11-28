@@ -125,6 +125,11 @@ benched-report[data-theme="inherit"] {
   --wa-form-control-value-color: var(--_benched-text-color);
 }
 
+benched-report[data-theme="inherit"] wa-option:state(current) {
+  background-color: var(--wa-color-brand-fill-normal);
+  color: var(--wa-color-brand-on-normal);
+}
+
 benched-report[data-theme="inherit"].wa-dark {
   --_benched-muted-fallback: var(--wa-color-neutral-60, #9194a2);
   --_benched-surface-fallback: var(--wa-color-neutral-05, #101219);
