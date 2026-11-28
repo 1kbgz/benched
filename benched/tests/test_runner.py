@@ -114,6 +114,34 @@ def test_environment(benchmark):
     assert "EMPTY_VALUE" not in os.environ
 
 
+def test_records_packages_from_pytest_environment(tmp_path):
+    pyproject = _project(tmp_path, "def test_length(benchmark): assert benchmark(len, [1]) == 1")
+    # Only the benchmark subprocess can discover this distribution.
+    site = tmp_path / "site"
+    metadata = site / "solver_native-2.1.dist-info" / "METADATA"
+    metadata.parent.mkdir(parents=True)
+    metadata.write_text("Metadata-Version: 2.1\nName: solver-native\nVersion: 2.1\n", encoding="utf-8")
+    with pyproject.open("a", encoding="utf-8") as file:
+        file.write('\npackages = ["solver-native", "pytest"]\n')
+    config = load_config(pyproject)
+    config = replace(config, env={"PYTHONPATH": os.pathsep.join([str(site), os.environ.get("PYTHONPATH", "")])})
+    result = run_benchmarks(config, quick=True)
+
+    assert result.exit_code == 0
+    stored = read_runs(config.results_dir)[0].run
+    assert stored.environment.packages == {"solver-native": "2.1", "pytest": pytest.__version__}
+
+
+def test_unknown_distribution_fails_before_measurement(tmp_path, capfd):
+    pyproject = _project(tmp_path, "def test_length(benchmark): assert benchmark(len, [1]) == 1")
+    config = replace(load_config(pyproject), packages=("benched-missing-distribution",))
+    result = run_benchmarks(config, quick=True)
+
+    assert result.exit_code == pytest.ExitCode.USAGE_ERROR
+    assert result.run is None
+    assert "distribution 'benched-missing-distribution' is not installed" in capfd.readouterr().err
+
+
 def test_preserves_partial_failed_run(tmp_path):
     pyproject = _project(
         tmp_path,

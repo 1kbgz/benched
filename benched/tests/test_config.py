@@ -105,6 +105,14 @@ def test_rejects_non_string_benchmark_environment_values(tmp_path):
         load_config(pyproject, environ={})
 
 
+@pytest.mark.parametrize("packages", ['"pandas"', '["pandas", ""]', "[1]"])
+def test_rejects_invalid_package_lists(tmp_path, packages):
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(f"[tool.benched]\npackages = {packages}\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="packages must be an array of distribution names"):
+        load_config(pyproject)
+
+
 def test_rejects_invalid_benchmark_paths(tmp_path):
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text('[tool.benched]\nbenchmark_paths = "benchmarks"\n', encoding="utf-8")

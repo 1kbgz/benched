@@ -320,9 +320,24 @@ def test_sphinx_baseline_matches_cli_and_tracks_latest_run(tmp_path, capsys):
     assert "Paired effect" not in html
     assert "Verdict" not in html
 
-    save_run(results, replace(run, run_id="new-run", started_at="2026-09-01T00:00:00+00:00", ended_at="2026-09-01T00:00:01+00:00"))
+    assert "Packages:" not in html
+    assert "Suite revision: abc123" in html
+    save_run(
+        results,
+        replace(
+            run,
+            run_id="new-run",
+            started_at="2026-09-01T00:00:00+00:00",
+            ended_at="2026-09-01T00:00:01+00:00",
+            environment=replace(run.environment, packages={"test-solver": "1.2"}),
+            suite=replace(run.suite, revision="def456", dirty=True),
+        ),
+    )
     assert build_main(args) == 0
-    assert "Run new-run" in page.read_text(encoding="utf-8")
+    html = page.read_text(encoding="utf-8")
+    assert "Run new-run" in html
+    assert "Packages: test-solver 1.2" in html
+    assert "Suite revision: def456 (dirty working tree)" in html
 
 
 @pytest.mark.parametrize(

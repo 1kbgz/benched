@@ -54,6 +54,20 @@ run ID to pin published results, `:metric:` to choose another statistic such as
 with a glob. For a paired effect and statistical verdict from BenchX, see
 [How to embed a BenchX comparison](embed-benchx-comparison.md).
 
+To publish the installed versions of the libraries you benchmark, list their Python
+distribution names in the suite's `pyproject.toml` before recording the run.
+
+```toml
+[tool.benched]
+packages = ["pandas", "polars"]
+```
+
+Pytest reads the versions from its environment. A missing distribution stops the
+run before measurement. The table shows the saved versions and the suite's Git
+revision, including whether the checkout had local changes. Keep implementation
+parameters stable (for example, `pandas`) so results from library upgrades appear
+in the same series.
+
 ## Keep an embedded report compact
 
 Preselect filters with directive options, then list controls that readers should not

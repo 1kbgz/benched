@@ -76,6 +76,7 @@ def _run_summary(run: Run) -> dict[str, Any]:
             "platform": run.environment.platform,
             "architecture": run.environment.architecture,
             "labels": dict(sorted(run.environment.labels.items())),
+            **({"packages": dict(sorted(run.environment.packages.items()))} if run.environment.packages else {}),
         },
     }
 

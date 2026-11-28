@@ -1,0 +1,8 @@
+[project]
+name = "series-sum-benchmarks"
+version = "0.1.0"
+
+[tool.benched]
+benchmark_paths = ["test_series_sum.py"]
+packages = ["pandas", "polars"]
+results_dir = "benchmark-results"

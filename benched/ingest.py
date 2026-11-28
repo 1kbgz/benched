@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 
@@ -52,6 +53,11 @@ def normalize_pytest_benchmark(
     raw_benchmarks = data.get("benchmarks")
     if not isinstance(raw_benchmarks, list):
         raise IngestError("pytest-benchmark benchmarks must be an array")
+
+    metadata = _mapping(data.get("benched", {}), "benched")
+    if "packages" in metadata:
+        packages = _mapping(metadata["packages"], "benched.packages")
+        environment = replace(environment, packages={name: _string(version, f"benched.packages.{name}") for name, version in packages.items()})
 
     measurements: list[Measurement] = []
     for index, raw_benchmark in enumerate(raw_benchmarks):

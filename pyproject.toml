@@ -185,8 +185,8 @@ addopts = [
 testpaths = "benched/tests"
 
 [tool.ty.src]
-# Executed by BenchX in the measurement environment with pandas and Polars installed.
-exclude = ["docs/examples/benchx/series_sum.py"]
+# These examples run in a measurement environment with pandas and Polars installed.
+exclude = ["docs/examples/benchx/series_sum.py", "docs/examples/pytest/test_series_sum.py"]
 
 [tool.ruff]
 line-length = 150

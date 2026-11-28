@@ -48,6 +48,17 @@ def test_converts_pytest_benchmark_history_with_source_identity(tmp_path):
     assert len(run.measurements) == 1
 
 
+def test_import_reads_package_versions_from_saved_pytest_output(tmp_path):
+    source = _source(tmp_path)
+    document = json.loads(source.read_text(encoding="utf-8"))
+    document["benched"] = {"packages": {"external-solver": "1.2.3"}}
+    source.write_text(json.dumps(document), encoding="utf-8")
+
+    run = convert_pytest_benchmark(source, _identities())
+
+    assert run.environment.packages == {"external-solver": "1.2.3"}
+
+
 def test_pytest_import_machine_fingerprint_uses_available_hardware(tmp_path):
     source = _source(tmp_path)
     document = json.loads(source.read_text(encoding="utf-8"))
