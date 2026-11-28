@@ -130,7 +130,10 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#embed-your-own-measurements">Embed your own measurements</a>
+    <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#show-measurements-from-a-single-benchmark">Show measurements from a single benchmark</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#reproduce-the-example">Reproduce the example</a>
@@ -190,8 +193,8 @@
 </table>
 <p>Method: benchx/paired-relative/v2</p>
 <p>Each timing is the median of the per-attempt medians used in the comparison. The ratio divides the contender timing by the baseline timing. BenchX calculates the paired effect across rounds and supplies the verdict. A negative effect means less time for this operation. BenchX flagged a difference between the requested and observed worker environments on both sides of this run.</p>
-<section id="embed-your-own-measurements">
-<h2>Embed your own measurements<a class="headerlink" href="#embed-your-own-measurements" title="Link to this heading">¶</a></h2>
+<section id="embed-a-saved-comparison">
+<h2>Embed a saved comparison<a class="headerlink" href="#embed-a-saved-comparison" title="Link to this heading">¶</a></h2>
 <p>Enable <code class="docutils literal notranslate"><span class="pre">benched.sphinx</span></code> in your Sphinx extensions. Give the directive a BenchX variants comparison saved with <code class="docutils literal notranslate"><span class="pre">bx</span> <span class="pre">compare</span> <span class="pre">--json</span></code> and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.</p>
 <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-comparison</span><span class="p">::</span> comparison.json
    <span class="nc">:results:</span> results
@@ -199,6 +202,402 @@
 </pre></div>
 </div>
 <p>The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.</p>
+</section>
+<section id="show-measurements-from-a-single-benchmark">
+<h2>Show measurements from a single benchmark<a class="headerlink" href="#show-measurements-from-a-single-benchmark" title="Link to this heading">¶</a></h2>
+<p>Enable <code class="docutils literal notranslate"><span class="pre">benched.sphinx</span></code> and point <code class="docutils literal notranslate"><span class="pre">benched-measurements</span></code> at a BenchX 0.1.0
+measurement JSON file. For a directory or ZIP, place the JSON files at its root.
+Select a workload by exact name with <code class="docutils literal notranslate"><span class="pre">:benchmark:</span></code>. Use <code class="docutils literal notranslate"><span class="pre">:run:</span></code> to select the
+BenchX run key when the source contains measurements from multiple matching runs.</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-measurements</span><span class="p">::</span> measurements.zip
+   <span class="nc">:benchmark:</span> bench_series_sum
+   <span class="nc">:run:</span> series-sum
+</pre></div>
+</div>
+<p>Each row shows the attempt, workload parameters, quantity, unit, and status.
+Benched displays each estimate supplied by the producer. For an attempt with
+only observations, it takes their median. Censored attempts show the recorded
+bound. Partial, skipped, and failed attempts retain their recorded reason.</p>
+<details>
+<summary>Show the 36 recorded series-sum attempts</summary>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">BenchX measurements for series-sum</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Benchmark</p></th>
+<th class="head"><p>implementation</p></th>
+<th class="head"><p>size</p></th>
+<th class="head"><p>Attempt</p></th>
+<th class="head"><p>Quantity</p></th>
+<th class="head"><p>Statistic</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:40d3eef33b12b56b:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.247e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:90a1bd5108940771:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.109e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:dc9cd9491f39d11c:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.855e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:7c6f81bf15104059:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.252e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:6de4e130d6f9186b:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.048e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:3c686ee5a71c3705:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.254e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:40d3eef33b12b56b:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.949e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:90a1bd5108940771:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.681e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:dc9cd9491f39d11c:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.395e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:7c6f81bf15104059:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.279e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:6de4e130d6f9186b:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.565e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:3c686ee5a71c3705:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.693e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:40d3eef33b12b56b:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.549e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:90a1bd5108940771:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.847e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:dc9cd9491f39d11c:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.597e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:7c6f81bf15104059:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.688e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:6de4e130d6f9186b:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.893e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'pandas'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:3c686ee5a71c3705:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.972e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:0957c2878f6e69ea:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>1.855e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:b9a8832d09d08c17:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>1.555e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:68a3649bedb37034:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>2.15e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:f7c5f08322edf7c2:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>1.609e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:8628140049d6a8a2:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>1.927e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000</p></td>
+<td><p>urn:benchx:attempt:efe8847a36754759:0</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>1.631e-07</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:0957c2878f6e69ea:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.055e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:b9a8832d09d08c17:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.828e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:68a3649bedb37034:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>9.927e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:f7c5f08322edf7c2:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>6.388e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:8628140049d6a8a2:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.216e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>100000</p></td>
+<td><p>urn:benchx:attempt:efe8847a36754759:1</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>6.232e-06</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:0957c2878f6e69ea:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>8.245e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:b9a8832d09d08c17:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.531e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:68a3649bedb37034:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>0.0001222</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:f7c5f08322edf7c2:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.982e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-even"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:8628140049d6a8a2:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.619e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+<tr class="row-odd"><td><p>bench_series_sum</p></td>
+<td><p>'polars'</p></td>
+<td><p>1000000</p></td>
+<td><p>urn:benchx:attempt:efe8847a36754759:2</p></td>
+<td><p>wall-time</p></td>
+<td><p>Observation median</p></td>
+<td><p>7.484e-05</p></td>
+<td><p>s</p></td>
+<td><p>success</p></td>
+</tr>
+</tbody>
+</table>
+</details>
 </section>
 <section id="reproduce-the-example">
 <h2>Reproduce the example<a class="headerlink" href="#reproduce-the-example" title="Link to this heading">¶</a></h2>
@@ -244,7 +643,10 @@ bx<span class="w"> </span>compare<span class="w"> </span>.<span class="w"> </spa
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#embed-your-own-measurements">Embed your own measurements</a>
+    <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#show-measurements-from-a-single-benchmark">Show measurements from a single benchmark</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#reproduce-the-example">Reproduce the example</a>
