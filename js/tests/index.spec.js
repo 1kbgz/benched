@@ -431,6 +431,58 @@ test.describe("Benched report", () => {
     await expect(report).toHaveAttribute("data-resolved-theme", "light");
   });
 
+  test("keeps open dropdown options readable in inherited themes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const report = page.locator("benched-report");
+    await report.evaluate((element) =>
+      element.setAttribute("data-theme", "inherit"),
+    );
+    const theme = SPHINX_THEMES.find((theme) => theme.signal === "furo");
+
+    for (const mode of ["dark", "light"]) {
+      await applySphinxTheme(page, theme, mode);
+      await expect(report).toHaveAttribute("data-resolved-theme", mode);
+      const dropdown = report.locator(".benched-view-select");
+      await dropdown.click();
+      const option = dropdown.locator("wa-option:state(current)");
+      await expect(option).toBeVisible();
+      await expect
+        .poll(() =>
+          option.evaluate((element) => {
+            const context = document.createElement("canvas").getContext("2d");
+            const luminance = (color) => {
+              context.fillStyle = color;
+              context.fillRect(0, 0, 1, 1);
+              const channels = Array.from(context.getImageData(0, 0, 1, 1).data)
+                .slice(0, 3)
+                .map((value) => {
+                  const channel = value / 255;
+                  return channel <= 0.04045
+                    ? channel / 12.92
+                    : ((channel + 0.055) / 1.055) ** 2.4;
+                });
+              return (
+                channels[0] * 0.2126 +
+                channels[1] * 0.7152 +
+                channels[2] * 0.0722
+              );
+            };
+            const style = getComputedStyle(element);
+            const text = luminance(style.color);
+            const background = luminance(style.backgroundColor);
+            return (
+              (Math.max(text, background) + 0.05) /
+              (Math.min(text, background) + 0.05)
+            );
+          }),
+        )
+        .toBeGreaterThanOrEqual(4.5);
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("exposes controls and values to keyboard and assistive technology", async ({
     page,
   }) => {
