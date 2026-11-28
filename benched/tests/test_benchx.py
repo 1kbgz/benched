@@ -1,0 +1,70 @@
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
+from benched.benchx import load_comparison
+from benched.model import SchemaError
+
+EXAMPLE = Path(__file__).parents[2] / "docs/examples/benchx"
+
+
+def test_reads_saved_variants_with_separate_medians_and_paired_effects():
+    report = load_comparison(EXAMPLE / "comparison.json", EXAMPLE / "measurements.zip")
+    assert (report.baseline, report.contender) == ("pandas 3.1.1", "polars 2.2.0")
+    assert report.method == "benchx/paired-relative/v2"
+    assert [r.parameters["size"] for r in report.rows] == ["1000", "100000", "1000000"]
+    first = report.rows[0]
+    assert first.baseline == pytest.approx(2.2496160276830324e-6)
+    assert first.contender == pytest.approx(1.74328811608504e-7)
+    assert first.effect == pytest.approx(-0.9217383716263597)
+    assert first.baseline is not None and first.contender is not None
+    assert first.effect != pytest.approx(first.contender / first.baseline - 1)
+    assert first.verdict == "improved"
+    assert "baseline: env-mismatch" in first.caveats
+    assert report.rows[-1].verdict == "no-change-detected"
+
+
+def test_directory_input_preserves_indeterminate_and_excludes_unused_measurements(tmp_path):
+    data = json.loads((EXAMPLE / "comparison.json").read_text())
+    unit = data["units"][0]
+    data["units"] = [unit]
+    unit["verdict"] = "indeterminate"
+    unit["reason"] = "side-failed"
+    unit.pop("effect")
+    unit["excluded"] = [{"result": ref, "reason": "unpaired"} for ref in unit["used"]]
+    unit["used"] = []
+    comparison = tmp_path / "comparison.json"
+    comparison.write_text(json.dumps(data))
+    with ZipFile(EXAMPLE / "measurements.zip") as archive:
+        archive.extractall(tmp_path)
+    (row,) = load_comparison(comparison, tmp_path, "bench_series_sum").rows
+    assert row.contender is row.baseline is row.effect is None
+    assert (row.verdict, row.reason) == ("indeterminate", "side-failed")
+
+
+def test_missing_measurement_names_its_ingest_key(tmp_path):
+    with pytest.raises(SchemaError, match="missing BenchX measurement.*series-sum"):
+        load_comparison(EXAMPLE / "comparison.json", tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"schema_version": "benchx/comparison-document/0.2.0"}, "0.1.0 variants"),
+        ({"estimator": {"name": "mean"}}, "observation medians"),
+        ({"missing": [{"side": "contender", "workload": {"name": "bench_series_sum"}}]}, "missing contender"),
+        ({"failed_invariants": [{"invariant": "one-run", "detail": "found two runs"}]}, "one-run: found two runs"),
+    ],
+)
+def test_reports_incompatible_comparisons(tmp_path, change, message):
+    path = tmp_path / "comparison.json"
+    path.write_text(json.dumps(json.loads((EXAMPLE / path.name).read_text()) | change))
+    with pytest.raises(SchemaError, match=message):
+        load_comparison(path, EXAMPLE / "measurements.zip")
+
+
+def test_reports_unmatched_workload():
+    with pytest.raises(SchemaError, match="no matching workloads"):
+        load_comparison(EXAMPLE / "comparison.json", EXAMPLE / "measurements.zip", "missing")

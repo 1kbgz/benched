@@ -86,6 +86,7 @@ pages = [
     "docs/src/how-to/import-pytest-benchmark.md",
     "docs/src/how-to/migrate-from-asv.md",
     "docs/src/how-to/customize-sphinx-report.md",
+    "docs/src/how-to/embed-benchx-comparison.md",
 ]
 use-autoapi = false
 extensions = ["benched.sphinx"]
@@ -182,6 +183,10 @@ addopts = [
     "--junitxml=junit.xml",
 ]
 testpaths = "benched/tests"
+
+[tool.ty.src]
+# Executed by BenchX in the measurement environment with pandas and Polars installed.
+exclude = ["docs/examples/benchx/series_sum.py"]
 
 [tool.ruff]
 line-length = 150

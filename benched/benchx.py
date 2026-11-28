@@ -1,0 +1,150 @@
+"""Read a saved BenchX variants comparison for a documentation table."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from statistics import median
+from typing import Any
+from zipfile import ZipFile
+
+from .model import SchemaError
+
+
+@dataclass(frozen=True)
+class ComparisonRow:
+    workload: str
+    parameters: dict[str, Any]
+    quantity: str
+    unit: str
+    baseline: float | None
+    contender: float | None
+    effect: float | None
+    verdict: str
+    reason: str | None
+    caveats: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class VariantComparison:
+    baseline: str
+    contender: str
+    method: str
+    local_only: bool
+    rows: tuple[ComparisonRow, ...]
+
+
+def _documents(path: Path):
+    if path.is_dir():
+        for file in sorted(path.glob("*.json")):
+            yield json.loads(file.read_bytes())
+    else:
+        with ZipFile(path) as archive:
+            for name in archive.namelist():
+                if name.endswith(".json") and "/" not in name:
+                    yield json.loads(archive.read(name))
+
+
+def _ref(ref: dict) -> tuple[str, str]:
+    return ref["producer"], ref["ingest_key"]
+
+
+def _references(unit):
+    yield from unit["used"]
+    yield from (entry["result"] for entry in unit["excluded"])
+
+
+def _read_measurements(results: Path, units: list[dict]) -> dict:
+    wanted = {_ref(ref) for unit in units for ref in _references(unit)}
+    measurements = {}
+    for result in _documents(results):
+        if result.get("schema_version") != "benchx/measurement-result/0.1.0":
+            continue
+        key = (result["producer"]["name"], result["ingest_key"])
+        if key in wanted:
+            if key in measurements and measurements[key] != result:
+                raise SchemaError(f"conflicting BenchX measurements for {key}")
+            measurements[key] = result
+    if absent := wanted - measurements.keys():
+        raise SchemaError(f"missing BenchX measurement {min(absent)}")
+    return measurements
+
+
+def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> VariantComparison:
+    doc = json.loads(path.read_bytes())
+    if doc.get("schema_version") != "benchx/comparison-document/0.1.0" or doc["selector"]["params"].get("profile") != "variants":
+        raise SchemaError("expected a BenchX 0.1.0 variants comparison")
+    if doc["estimator"] != {"name": "median", "method_version": "benchx/median/v1", "input_level": "observations"}:
+        raise SchemaError("the comparison table requires BenchX observation medians")
+    for failed in doc["failed_invariants"]:
+        if not benchmark or not failed.get("workload") or failed["workload"]["name"] == benchmark:
+            raise SchemaError(f"BenchX comparison failed {failed['invariant']}: {failed.get('detail', '')}")
+    for missing in doc["missing"]:
+        if not benchmark or missing["workload"]["name"] == benchmark:
+            raise SchemaError(f"BenchX comparison is missing {missing['side']} for {missing['workload']['name']}")
+
+    units = [unit for unit in doc["units"] if not benchmark or unit["workload"]["name"] == benchmark]
+    if not units:
+        raise SchemaError(f"no matching workloads in {path.name}")
+    selection = doc["selector"]["params"]
+    param = selection["parameter"]
+    sides = (doc["sides"]["baseline"], doc["sides"]["contender"])
+    # pyperf records string parameters using repr(). Keep the recorded values for matching.
+    labels = [
+        side[1:-1] if isinstance(side, str) and len(side) >= 2 and side[0] == side[-1] and side[0] in ("'", '"') else str(side) for side in sides
+    ]
+    versions: list[set[str]] = [set(), set()]
+    measurements = _read_measurements(results, units)
+
+    rows = []
+    for unit in units:
+        values: list[list[float]] = [[], []]
+        symbols = set()
+        used = {_ref(ref) for ref in unit["used"]}
+        for ref in _references(unit):
+            key = _ref(ref)
+            result = measurements[key]
+            coords = result["coordinates"]
+            measurement = result["measurement"]
+            workload = coords["workload"]
+            remaining = {k: v for k, v in workload["parameters"].items() if k != param}
+            if workload["name"] != unit["workload"]["name"] or remaining != unit["workload"].get("parameters", {}):
+                raise SchemaError(f"unexpected workload for {key}")
+            side = sides.index(workload["parameters"][param])
+            if result["provenance"]["run_key"] != selection["run_key"] or measurement["quantity"]["name"] != unit["quantity"]:
+                raise SchemaError(f"unexpected run or quantity for {key}")
+            symbols.add(measurement["quantity"]["unit"])
+            packages = coords["environment"].get("system", {}).get("setup", {}).get("packages", {})
+            if version := packages.get(labels[side]):
+                versions[side].add(version)
+            if key in used:
+                observations = measurement.get("observations", [])
+                if not observations:
+                    raise SchemaError(f"no observations for compared measurement {key}")
+                values[side].append(median(o["value"] if isinstance(o, dict) else o for o in observations))
+        if len(symbols) > 1:
+            raise SchemaError(f"mixed units for {unit['quantity']}")
+        effect = unit.get("effect")
+        if effect and effect["measure"] != "relative":
+            raise SchemaError(f"unsupported BenchX effect {effect['measure']}")
+        rows.append(
+            ComparisonRow(
+                workload=unit["workload"]["name"],
+                parameters=unit["workload"].get("parameters", {}),
+                quantity=unit["quantity"],
+                unit=next(iter(symbols), ""),
+                baseline=median(values[0]) if values[0] else None,
+                contender=median(values[1]) if values[1] else None,
+                effect=effect["value"] if effect else None,
+                verdict=unit["verdict"],
+                reason=unit.get("reason"),
+                caveats=tuple(unit.get("caveats", [])),
+            )
+        )
+    for index, recorded in enumerate(versions):
+        if len(recorded) > 1:
+            raise SchemaError(f"inconsistent package versions for {labels[index]}")
+        if recorded:
+            labels[index] += " " + next(iter(recorded))
+    return VariantComparison(labels[0], labels[1], f"{doc['method']['name']}/{doc['method']['version']}", doc["local_only"], tuple(rows))
