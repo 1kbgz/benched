@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from benched.benchx import load_comparison
+from benched.benchx import load_comparison, load_measurements, measurement_values
 from benched.model import SchemaError
 
 EXAMPLE = Path(__file__).parents[2] / "docs/examples/benchx"
@@ -104,3 +104,43 @@ def test_duplicate_measurement_with_different_content_is_rejected(tmp_path):
     (tmp_path / "duplicate.json").write_text(json.dumps(document))
     with pytest.raises(SchemaError, match="conflicting BenchX measurements"):
         load_comparison(EXAMPLE / "comparison.json", tmp_path)
+
+
+def test_selects_measurements_by_run_and_workload_and_deduplicates(tmp_path):
+    with ZipFile(EXAMPLE / "measurements.zip") as archive:
+        raw = archive.read(archive.namelist()[0])
+    doc = json.loads(raw)
+    (tmp_path / "first.json").write_bytes(raw)
+    (tmp_path / "copy.json").write_bytes(raw)
+    (tmp_path / "comparison.json").write_bytes((EXAMPLE / "comparison.json").read_bytes())
+    (tmp_path / "other-run.json").write_text(json.dumps(doc | {"ingest_key": "other-run", "provenance": {"run_key": "other"}}))
+    (tmp_path / "other-workload.json").write_text(json.dumps(doc | {"ingest_key": "other-workload", "coordinates": {"workload": {"name": "other"}}}))
+
+    with pytest.raises(SchemaError, match="multiple BenchX runs"):
+        load_measurements(tmp_path)
+    assert load_measurements(tmp_path, benchmark="bench_series_sum", run="series-sum") == [doc]
+    with pytest.raises(SchemaError, match="no matching BenchX measurements.*absent"):
+        load_measurements(tmp_path, benchmark="absent")
+
+
+def test_rejects_unknown_measurement_schema(tmp_path):
+    source = tmp_path / "measurement.json"
+    source.write_text(json.dumps({"schema_version": "benchx/measurement-result/0.2.0"}))
+    with pytest.raises(SchemaError, match="unsupported BenchX measurement schema"):
+        load_measurements(source)
+
+
+def test_measurement_table_uses_producer_estimates():
+    summaries = [
+        {"type": "estimate", "estimator": {"name": name, "method_version": "v1"}, "value": value} for name, value in [("min", 1), ("mean", 4)]
+    ]
+    assert measurement_values({"status": "success", "summaries": summaries, "observations": [1, 2, 9]}) == [("min (v1)", "1"), ("mean (v1)", "4")]
+    assert measurement_values({"status": "partial", "observations": [1, {"value": 3}]}) == [("Observation median", "2")]
+    assert measurement_values({"status": "skipped"}) == [("—", "—")]
+    with pytest.raises(SchemaError, match="no observations or estimate"):
+        measurement_values({"status": "success"})
+
+
+def test_censored_measurements_keep_their_bounds():
+    constraint = {"kind": "interval", "lower": 3.5, "lower_inclusive": True, "upper": 10, "upper_inclusive": False}
+    assert measurement_values({"status": "censored", "constraint": constraint}) == [("Bound", "≥ 3.5 and < 10")]

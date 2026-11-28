@@ -14,7 +14,7 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
-from .benchx import VariantComparison, load_comparison
+from .benchx import VariantComparison, load_comparison, load_measurements, measurement_values
 from .compare import SUPPORTED_METRICS, compare_baseline
 from .config import Config, load_config
 from .model import Report, load_report
@@ -184,7 +184,7 @@ class BenchedDirective(Directive):
         return [node]
 
 
-def _comparison_table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table:
+def _table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table:
     table = nodes.table()
     table += nodes.title(text=title)
     group = nodes.tgroup(cols=len(headers))
@@ -235,7 +235,7 @@ def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
                 verdict,
             ]
         )
-    table = _comparison_table(f"{report.contender} compared with {report.baseline}", headers, rows)
+    table = _table(f"{report.contender} compared with {report.baseline}", headers, rows)
     method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
     return [table, nodes.paragraph(text=method)]
 
@@ -268,7 +268,7 @@ def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> li
         if has_reasons:
             row.append(difference.reason or "")
         rows.append(row)
-    table = _comparison_table(f"Run {run.run_id} compared with {options['baseline']}", headers, rows)
+    table = _table(f"Run {run.run_id} compared with {options['baseline']}", headers, rows)
     notes = []
     if run.environment.packages:
         versions = ", ".join(f"{name} {version}" for name, version in sorted(run.environment.packages.items()))
@@ -277,6 +277,53 @@ def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> li
         revision = run.suite.revision + (" (dirty working tree)" if run.suite.dirty else "")
         notes.append(f"Suite revision: {revision}")
     return [table, *(nodes.paragraph(text=note) for note in (*notes, *comparison.warnings))]
+
+
+class MeasurementsDirective(Directive):
+    required_arguments = 1
+    final_argument_whitespace = True
+    option_spec = {"benchmark": directives.unchanged_required, "run": directives.unchanged_required}  # noqa: RUF012
+
+    def run(self) -> list[nodes.Node]:
+        env = self.state.document.settings.env
+        source = Path(self.state.document.current_source).parent / self.arguments[0]
+        if source.is_dir():
+            env.note_reread()
+        else:
+            env.note_dependency(str(source.resolve()))
+        try:
+            documents = load_measurements(source, benchmark=self.options.get("benchmark"), run=self.options.get("run"))
+            parameters = sorted({key for doc in documents for key in doc["coordinates"]["workload"].get("parameters", {})})
+            headers = ["Benchmark", *parameters, "Attempt", "Quantity", "Statistic", "Value", "Unit", "Status"]
+            rows = []
+            for doc in documents:
+                workload = doc["coordinates"]["workload"]
+                measurement = doc["measurement"]
+                quantity = measurement["quantity"]
+                status = measurement["status"]
+                if reason := measurement.get("reason"):
+                    status += f" ({reason})"
+                for statistic, value in measurement_values(measurement):
+                    rows.append(
+                        [
+                            workload["name"],
+                            *(str(workload.get("parameters", {}).get(key, "—")) for key in parameters),
+                            doc["attempt_key"],
+                            quantity["name"],
+                            statistic,
+                            value,
+                            quantity["unit"],
+                            status,
+                        ]
+                    )
+            title = "BenchX measurements"
+            if run := documents[0]["provenance"].get("run_key"):
+                title += f" for {run}"
+            table = _table(title, headers, rows)
+            table["support_smartquotes"] = False
+            return [table]
+        except Exception as error:
+            raise self.error(f"cannot read BenchX measurements: {error}") from error
 
 
 class ComparisonDirective(Directive):
@@ -357,6 +404,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_node(BenchedReportNode, html=(_visit_html, _depart_html))
     app.add_directive("benched", BenchedDirective)
     app.add_directive("benched-comparison", ComparisonDirective)
+    app.add_directive("benched-measurements", MeasurementsDirective)
     app.add_css_file("benched/benched.css")
     app.add_js_file("benched/benched.js", type="module")
     app.connect("builder-inited", _copy_assets)

@@ -3,6 +3,7 @@ import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from sphinx.cmd.build import build_main
@@ -390,6 +391,37 @@ def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
     assert "-92.17%" not in html
 
 
+def test_sphinx_embeds_one_benchx_measurement_and_rebuilds_directory(tmp_path):
+    source, output = tmp_path / "docs", tmp_path / "html"
+    results = source / "results"
+    results.mkdir(parents=True)
+    _configuration(source)
+    page = source / "index.rst"
+    page.write_text("Measurements\n============\n\n.. benched-measurements:: results/one.json\n", encoding="utf-8")
+    with ZipFile(PROJECT_ROOT / "docs/examples/benchx/measurements.zip") as archive:
+        doc = json.loads(archive.read(archive.namelist()[0]))
+    (results / "one.json").write_text(json.dumps(doc), encoding="utf-8")
+    args = ["-W", "-b", "html", str(source), str(output)]
+    assert build_main(args) == 0
+    html = (output / "index.html").read_text(encoding="utf-8")
+    for cell in ("series-sum", "'pandas'", doc["attempt_key"], "wall-time", "2.247e-06", ">s<", "success", "Observation median"):
+        assert cell in html
+    for column in ("Ratio", "Verdict", "Paired effect"):
+        assert column not in html
+
+    page.write_text("Measurements\n============\n\n.. benched-measurements:: results\n", encoding="utf-8")
+    assert build_main(args) == 0
+    doc["measurement"] = {"quantity": {"name": "wall-time", "unit": "s"}, "status": "error", "reason": "timeout"}
+    doc["ingest_key"] = doc["attempt_key"] = "retry"
+    (results / "two.json").write_text(json.dumps(doc), encoding="utf-8")
+    assert build_main(args) == 0
+    html = (output / "index.html").read_text(encoding="utf-8")
+    assert "error (timeout)" in html
+    assert "2.247e-06" in html
+    page.write_text("Measurements\n============\n\n.. benched-measurements:: results\n   :run: missing\n", encoding="utf-8")
+    assert build_main(args) != 0
+
+
 def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch):
     output = tmp_path / "html"
     seed = PROJECT_ROOT / "build" / "docs-seed-results"
@@ -409,6 +441,7 @@ def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch
     comparison_page = output.joinpath("docs/src/how-to/embed-benchx-comparison.html").read_text(encoding="utf-8")
     for cell in ("pandas 3.1.1", "polars 2.2.0", "1000000", "improved", "-92.17%", "no-change-detected", "env-mismatch"):
         assert cell in comparison_page
+    assert comparison_page.count("Observation median") == 36
     customize_page = output.joinpath("docs/src/how-to/customize-sphinx-report.html").read_text(encoding="utf-8")
     example_runs = read_runs(str(PROJECT_ROOT / "docs/examples/pytest/benchmark-results"))
     run = next(stored.run for stored in example_runs if stored.run.run_id == "dba5029bc6f64772bf62a5cf33d13cab")
