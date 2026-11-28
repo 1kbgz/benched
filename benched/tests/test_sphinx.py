@@ -4,6 +4,7 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from sphinx.cmd.build import build_main
 from yardang.cli import build as yardang_build
 
@@ -280,6 +281,19 @@ def setup(app):
     assert report["warnings"] == ["Prepared for trend"]
 
 
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [("", "requires :results:"), ("   :results: missing.zip\n", "cannot read BenchX comparison")],
+)
+def test_sphinx_reports_missing_benchx_sources(tmp_path, options, message, capsys):
+    source = tmp_path / "docs"
+    source.mkdir()
+    _configuration(source)
+    (source / "index.rst").write_text(f"Benchmarks\n==========\n\n.. benched-comparison:: missing.json\n{options}", encoding="utf-8")
+    assert build_main(["-W", "-b", "html", str(source), str(tmp_path / "html")]) != 0
+    assert message in capsys.readouterr().err
+
+
 def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
     source, output = tmp_path / "docs", tmp_path / "html"
     source.mkdir()
@@ -287,9 +301,9 @@ def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
     example = PROJECT_ROOT / "docs/examples/benchx"
     comparison = source / "comparison.json"
     shutil.copyfile(example / comparison.name, comparison)
-    shutil.copyfile(example / "measurements.zip", source / "measurements.zip")
+    shutil.unpack_archive(example / "measurements.zip", source / "results")
     source.joinpath("index.rst").write_text(
-        "Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: measurements.zip\n",
+        "Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: results\n",
         encoding="utf-8",
     )
     args = ["-W", "-b", "html", str(source), str(output)]

@@ -68,3 +68,39 @@ def test_reports_incompatible_comparisons(tmp_path, change, message):
 def test_reports_unmatched_workload():
     with pytest.raises(SchemaError, match="no matching workloads"):
         load_comparison(EXAMPLE / "comparison.json", EXAMPLE / "measurements.zip", "missing")
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("provenance.run_key", "other-run", "unexpected run"),
+        ("coordinates.workload.name", "other-workload", "unexpected workload"),
+        ("measurement.quantity.unit", "ms", "mixed units"),
+        ("measurement.observations", [], "no observations"),
+        ("coordinates.environment.system.setup.packages.pandas", "other-version", "inconsistent package versions"),
+    ],
+)
+def test_rejects_incompatible_referenced_measurement(tmp_path, field, value, message):
+    with ZipFile(EXAMPLE / "measurements.zip") as archive:
+        archive.extractall(tmp_path)
+    first = min(tmp_path.glob("*.json"))
+    document = json.loads(first.read_bytes())
+    assert document["coordinates"]["workload"]["parameters"]["implementation"] == "'pandas'"
+    parent = document
+    *parents, key = field.split(".")
+    for part in parents:
+        parent = parent[part]
+    parent[key] = value
+    first.write_text(json.dumps(document))
+    with pytest.raises(SchemaError, match=message):
+        load_comparison(EXAMPLE / "comparison.json", tmp_path)
+
+
+def test_duplicate_measurement_with_different_content_is_rejected(tmp_path):
+    with ZipFile(EXAMPLE / "measurements.zip") as archive:
+        archive.extractall(tmp_path)
+    document = json.loads(min(tmp_path.glob("*.json")).read_bytes())
+    document["measurement"]["observations"] = [1.0]
+    (tmp_path / "duplicate.json").write_text(json.dumps(document))
+    with pytest.raises(SchemaError, match="conflicting BenchX measurements"):
+        load_comparison(EXAMPLE / "comparison.json", tmp_path)
