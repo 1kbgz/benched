@@ -1,4 +1,4 @@
-"""Read a saved BenchX variants comparison for a documentation table."""
+"""Read saved BenchX measurements and variants comparisons for documentation tables."""
 
 from __future__ import annotations
 
@@ -39,6 +39,8 @@ def _documents(path: Path):
     if path.is_dir():
         for file in sorted(path.glob("*.json")):
             yield json.loads(file.read_bytes())
+    elif path.suffix.lower() == ".json":
+        yield json.loads(path.read_bytes())
     else:
         with ZipFile(path) as archive:
             for name in archive.namelist():
@@ -55,20 +57,63 @@ def _references(unit):
     yield from (entry["result"] for entry in unit["excluded"])
 
 
-def _read_measurements(results: Path, units: list[dict]) -> dict:
-    wanted = {_ref(ref) for unit in units for ref in _references(unit)}
+def _read_measurements(results: Path, wanted: set[tuple[str, str]] | None = None) -> dict:
     measurements = {}
     for result in _documents(results):
-        if result.get("schema_version") != "benchx/measurement-result/0.1.0":
+        schema = result.get("schema_version") if isinstance(result, dict) else None
+        if schema != "benchx/measurement-result/0.1.0":
+            if wanted is None and isinstance(schema, str) and schema.startswith("benchx/measurement-result/"):
+                raise SchemaError(f"unsupported BenchX measurement schema {schema}")
             continue
         key = (result["producer"]["name"], result["ingest_key"])
-        if key in wanted:
+        if wanted is None or key in wanted:
             if key in measurements and measurements[key] != result:
                 raise SchemaError(f"conflicting BenchX measurements for {key}")
             measurements[key] = result
-    if absent := wanted - measurements.keys():
+    if wanted and (absent := wanted - measurements.keys()):
         raise SchemaError(f"missing BenchX measurement {min(absent)}")
     return measurements
+
+
+def load_measurements(path: Path, *, benchmark: str | None = None, run: str | None = None) -> list[dict]:
+    documents = _read_measurements(path)
+    selected = [
+        doc
+        for _, doc in sorted(documents.items())
+        if (benchmark is None or doc["coordinates"]["workload"]["name"] == benchmark) and (run is None or doc["provenance"].get("run_key") == run)
+    ]
+    if not selected:
+        raise SchemaError(f"no matching BenchX measurements in {path.name} (benchmark={benchmark!r}, run={run!r})")
+    if len({doc["provenance"].get("run_key") for doc in selected}) > 1:
+        raise SchemaError("multiple BenchX runs match; select one with :run:")
+    return selected
+
+
+def _observation_median(observations: list) -> float:
+    return median(item["value"] if isinstance(item, dict) else item for item in observations)
+
+
+def measurement_values(measurement: dict) -> list[tuple[str, str]]:
+    """Return labeled values for one attempt, formatted in its recorded unit."""
+    estimates = [
+        (f"{summary['estimator']['name']} ({summary['estimator']['method_version']})", f"{summary['value']:.4g}")
+        for summary in measurement.get("summaries", [])
+        if summary["type"] == "estimate"
+    ]
+    if estimates:
+        return estimates
+    if observations := measurement.get("observations"):
+        return [("Observation median", f"{_observation_median(observations):.4g}")]
+    if bound := measurement.get("constraint"):
+        limits = []
+        if "lower" in bound:
+            limits.append(f"{'≥' if bound['lower_inclusive'] else '>'} {bound['lower']:.4g}")
+        if "upper" in bound:
+            limits.append(f"{'≤' if bound['upper_inclusive'] else '<'} {bound['upper']:.4g}")
+        return [("Bound", " and ".join(limits))]
+    if measurement["status"] in ("success", "partial"):
+        raise SchemaError("BenchX measurement has no observations or estimate")
+    return [("—", "—")]
 
 
 def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> VariantComparison:
@@ -95,7 +140,7 @@ def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> 
         side[1:-1] if isinstance(side, str) and len(side) >= 2 and side[0] == side[-1] and side[0] in ("'", '"') else str(side) for side in sides
     ]
     versions: list[set[str]] = [set(), set()]
-    measurements = _read_measurements(results, units)
+    measurements = _read_measurements(results, {_ref(ref) for unit in units for ref in _references(unit)})
 
     rows = []
     for unit in units:
@@ -122,7 +167,7 @@ def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> 
                 observations = measurement.get("observations", [])
                 if not observations:
                     raise SchemaError(f"no observations for compared measurement {key}")
-                values[side].append(median(o["value"] if isinstance(o, dict) else o for o in observations))
+                values[side].append(_observation_median(observations))
         if len(symbols) > 1:
             raise SchemaError(f"mixed units for {unit['quantity']}")
         effect = unit.get("effect")

@@ -11,7 +11,7 @@ benchmark: bench_series_sum
 
 Each timing is the median of the per-attempt medians used in the comparison. The ratio divides the contender timing by the baseline timing. BenchX calculates the paired effect across rounds and supplies the verdict. A negative effect means less time for this operation. BenchX flagged a difference between the requested and observed worker environments on both sides of this run.
 
-## Embed your own measurements
+## Embed a saved comparison
 
 Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX variants comparison saved with `bx compare --json` and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.
 
@@ -22,6 +22,36 @@ Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX v
 ```
 
 The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.
+
+## Show measurements from a single benchmark
+
+Enable `benched.sphinx` and point `benched-measurements` at a BenchX 0.1.0
+measurement JSON file. For a directory or ZIP, place the JSON files at its root.
+Select a workload by exact name with `:benchmark:`. Use `:run:` to select the
+BenchX run key when the source contains measurements from multiple matching runs.
+
+```rst
+.. benched-measurements:: measurements.zip
+   :benchmark: bench_series_sum
+   :run: series-sum
+```
+
+Each row shows the attempt, workload parameters, quantity, unit, and status.
+Benched displays each estimate supplied by the producer. For an attempt with
+only observations, it takes their median. Censored attempts show the recorded
+bound. Partial, skipped, and failed attempts retain their recorded reason.
+
+<details>
+<summary>Show the 36 recorded series-sum attempts</summary>
+
+```{benched-measurements} ../../examples/benchx/measurements.zip
+---
+benchmark: bench_series_sum
+run: series-sum
+---
+```
+
+</details>
 
 ## Reproduce the example
 
