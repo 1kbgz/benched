@@ -280,6 +280,35 @@ def setup(app):
     assert report["warnings"] == ["Prepared for trend"]
 
 
+def test_sphinx_rebuilds_benchx_table_from_changed_comparison(tmp_path):
+    source, output = tmp_path / "docs", tmp_path / "html"
+    source.mkdir()
+    _configuration(source)
+    example = PROJECT_ROOT / "docs/examples/benchx"
+    comparison = source / "comparison.json"
+    shutil.copyfile(example / comparison.name, comparison)
+    source.joinpath("index.rst").write_text(
+        f"Benchmarks\n==========\n\n.. benched-comparison:: comparison.json\n   :results: {example / 'measurements.zip'}\n",
+        encoding="utf-8",
+    )
+    args = ["-W", "-b", "html", str(source), str(output)]
+    assert build_main(args) == 0
+    page = output / "index.html"
+    assert "-92.17%" in page.read_text(encoding="utf-8")
+
+    document = json.loads(comparison.read_bytes())
+    unit = document["units"][0]
+    unit.update(verdict="indeterminate", reason="insufficient-rounds")
+    unit.pop("effect")
+    document["local_only"] = True
+    comparison.write_text(json.dumps(document), encoding="utf-8")
+    assert build_main(args) == 0
+    html = page.read_text(encoding="utf-8")
+    assert "indeterminate (insufficient-rounds)" in html
+    assert "local-only comparison" in html
+    assert "-92.17%" not in html
+
+
 def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch):
     output = tmp_path / "html"
     seed = PROJECT_ROOT / "build" / "docs-seed-results"
