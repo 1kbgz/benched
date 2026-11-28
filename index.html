@@ -89,6 +89,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="docs/src/how-to/publish-results-with-git.html">
+      <span class="fd-link-text">How to publish benchmark results with Git</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="docs/src/how-to/import-pytest-benchmark.html">
       <span class="fd-link-text">How to import pytest-benchmark history</span>
     </a>
@@ -209,7 +214,9 @@ contain multiple rounds. Saved statistics retain <code class="docutils literal n
 <p><code class="docutils literal notranslate"><span class="pre">results_dir</span></code> accepts any fsspec URL. Local files need no additional configuration;
 remote protocols need their normal backend package and credentials. Backend options
 can be supplied in <code class="docutils literal notranslate"><span class="pre">[tool.benched.storage_options]</span></code>, but environment- or profile-based
-credentials are preferable to secrets in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.</p>
+credentials are preferable to secrets in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>.
+See <a class="reference internal" href="docs/src/how-to/publish-results-with-git.html"><span class="std std-doc">How to publish benchmark results with Git</span></a>
+to keep published runs in the suite repository and pin the history used by Sphinx.</p>
 <p><code class="docutils literal notranslate"><span class="pre">[tool.benched.env]</span></code> values override the parent environment for benchmark execution
 and collection without modifying the parent process.</p>
 <p>Report assets use Web Awesome for UI primitives and Lightweight Charts for plots. The
