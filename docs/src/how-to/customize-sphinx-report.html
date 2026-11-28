@@ -134,6 +134,9 @@
     <a href="#embed-a-report-inline">Embed a report inline</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-implementations-from-one-pytest-run">Compare implementations from one pytest run</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#keep-an-embedded-report-compact">Keep an embedded report compact</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -176,6 +179,27 @@ during a Sphinx build.</p>
 <p>Both forms render the interactive report directly in the page. This documentation’s
 generated example data is embedded below. Sphinx reports inherit the surrounding
 page’s light or dark theme by default.</p>
+</section>
+<section id="compare-implementations-from-one-pytest-run">
+<h2>Compare implementations from one pytest run<a class="headerlink" href="#compare-implementations-from-one-pytest-run" title="Link to this heading">¶</a></h2>
+<p>If your benchmark takes a <code class="docutils literal notranslate"><span class="pre">solver</span></code> parameter, select one implementation as the baseline.
+From the project root, check the comparison you want to publish:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>compare<span class="w"> </span>latest<span class="w"> </span>--results-dir<span class="w"> </span>benchmark-results<span class="w"> </span>--baseline<span class="w"> </span><span class="nv">solver</span><span class="o">=</span>mosek_qp
+</pre></div>
+</div>
+<p>Embed the same run with a path relative to the Sphinx page:</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-comparison</span><span class="p">::</span> ../benchmark-results
+   <span class="nc">:baseline:</span> solver=mosek_qp
+</pre></div>
+</div>
+<p>Each row compares a contender with the baseline at the same values of the remaining
+parameters. The ratio divides the contender value by the baseline value. Benched
+shows which measurements lack a baseline and why a metric is unavailable.</p>
+<p>The default is the median from the latest successful run. Use <code class="docutils literal notranslate"><span class="pre">:selector:</span></code> with a
+run ID to pin published results, <code class="docutils literal notranslate"><span class="pre">:metric:</span></code> to choose another statistic such as
+<code class="docutils literal notranslate"><span class="pre">mean</span></code> or <code class="docutils literal notranslate"><span class="pre">ops</span></code>, and <code class="docutils literal notranslate"><span class="pre">:benchmark:</span></code> to filter benchmark IDs, node IDs, or names
+with a glob. For a paired effect and statistical verdict from BenchX, see
+<a class="reference internal" href="embed-benchx-comparison.html"><span class="std std-doc">How to embed a BenchX comparison</span></a>.</p>
 </section>
 <section id="keep-an-embedded-report-compact">
 <h2>Keep an embedded report compact<a class="headerlink" href="#keep-an-embedded-report-compact" title="Link to this heading">¶</a></h2>
@@ -236,7 +260,7 @@ sources are read when Sphinx rebuilds the document, but cannot notify Sphinx abo
 external changes.</p>
 <p>This live example preselects two machines, two Python versions, and two memory buckets
 while omitting their controls:</p>
-<benched-report src="../../../_static/benched/reports/docs-results-948798470618.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
+<benched-report src="../../../_static/benched/reports/docs-results-0a8098498098.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
 <section id="match-the-surrounding-sphinx-theme">
 <h2>Match the surrounding Sphinx theme<a class="headerlink" href="#match-the-surrounding-sphinx-theme" title="Link to this heading">¶</a></h2>
 <p>Inherited reports automatically match Furo, Fuma, Sphinx Awesome, PyData, and
@@ -350,6 +374,9 @@ composed.</p>
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
     <a href="#embed-a-report-inline">Embed a report inline</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-implementations-from-one-pytest-run">Compare implementations from one pytest run</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#keep-an-embedded-report-compact">Keep an embedded report compact</a>
