@@ -206,6 +206,22 @@ Reports default to successful runs and terminal output. Repeat `--format` to com
 is written beneath the local `--output` directory; raw history remains on its
 configured fsspec backend.
 
+To publish a within-run comparison, choose a baseline parameter and an HTML
+output directory. From the standalone example in `docs/examples/pytest`, run:
+
+```bash
+benched report latest --baseline implementation=pandas --format html --output build/series-sum
+```
+
+Open `build/series-sum/index.html` directly or publish that file on its own. It
+shows both metric values and the contender-to-baseline ratio for each matched
+case. Package versions, suite revision, and missing-pair warnings appear below
+the table when available. The accompanying `data/report.json` includes the
+unrounded values and ratios in `baseline.differences`.
+
+Use a run ID to pin the comparison. Omitting the selector uses the latest
+successful run. The default metric is `median`; select another with `--metric`.
+
 Use `--latest-per-benchmark` to coalesce partial histories. For each matching
 benchmark, the report keeps its measurement from the newest successful run while
 retaining that run's metadata and provenance. This mode cannot be combined with
@@ -224,7 +240,7 @@ view = "trend"
 latest_per_benchmark = true
 ```
 
-HTML output contains `index.html`, renderer-neutral report JSON, and packaged JS/CSS.
+History HTML output contains `index.html`, renderer-neutral report JSON, and packaged JS/CSS.
 Preview it with `benched serve`, which binds to `127.0.0.1` and a dynamically selected
 port by default. The preview server is read-only.
 

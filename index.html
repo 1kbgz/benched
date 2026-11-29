@@ -321,6 +321,18 @@ Reports default to successful runs and terminal output. Repeat <code class="docu
 <code class="docutils literal notranslate"><span class="pre">terminal</span></code>, <code class="docutils literal notranslate"><span class="pre">json</span></code>, <code class="docutils literal notranslate"><span class="pre">html</span></code>, or installed third-party reporters. JSON and HTML output
 is written beneath the local <code class="docutils literal notranslate"><span class="pre">--output</span></code> directory; raw history remains on its
 configured fsspec backend.</p>
+<p>To publish a within-run comparison, choose a baseline parameter and an HTML
+output directory. From the standalone example in <code class="docutils literal notranslate"><span class="pre">docs/examples/pytest</span></code>, run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>report<span class="w"> </span>latest<span class="w"> </span>--baseline<span class="w"> </span><span class="nv">implementation</span><span class="o">=</span>pandas<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--output<span class="w"> </span>build/series-sum
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">build/series-sum/index.html</span></code> directly or publish that file on its own. It
+shows both metric values and the contender-to-baseline ratio for each matched
+case. Package versions, suite revision, and missing-pair warnings appear below
+the table when available. The accompanying <code class="docutils literal notranslate"><span class="pre">data/report.json</span></code> includes the
+unrounded values and ratios in <code class="docutils literal notranslate"><span class="pre">baseline.differences</span></code>.</p>
+<p>Use a run ID to pin the comparison. Omitting the selector uses the latest
+successful run. The default metric is <code class="docutils literal notranslate"><span class="pre">median</span></code>; select another with <code class="docutils literal notranslate"><span class="pre">--metric</span></code>.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">--latest-per-benchmark</span></code> to coalesce partial histories. For each matching
 benchmark, the report keeps its measurement from the newest successful run while
 retaining that run’s metadata and provenance. This mode cannot be combined with
@@ -336,7 +348,7 @@ explicit command-line flags and directive options override preset values:</p>
 <span class="n">latest_per_benchmark</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 </pre></div>
 </div>
-<p>HTML output contains <code class="docutils literal notranslate"><span class="pre">index.html</span></code>, renderer-neutral report JSON, and packaged JS/CSS.
+<p>History HTML output contains <code class="docutils literal notranslate"><span class="pre">index.html</span></code>, renderer-neutral report JSON, and packaged JS/CSS.
 Preview it with <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">serve</span></code>, which binds to <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> and a dynamically selected
 port by default. The preview server is read-only.</p>
 <p>Reporter packages register objects implementing <code class="docutils literal notranslate"><span class="pre">benched.reporters.Reporter</span></code> in the
