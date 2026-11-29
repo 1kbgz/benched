@@ -4,8 +4,11 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
+
 from benched.cli import main
-from benched.model import load_run
+from benched.compare import compare_baseline
+from benched.model import Report, load_run, schema_path
 from benched.storage import save_run
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -308,3 +311,60 @@ problem_size = "size"
     assert exit_code == 0
     assert [benchmark["benchmark_id"] for benchmark in report["benchmarks"]] == ["tests/test_parse.py::test_parse|size=100"]
     assert [point["run_id"] for point in report["benchmarks"][0]["series"]] == ["asv-run", "imported-run"]
+
+
+def test_report_publishes_baseline_for_one_run(tmp_path, capsys):
+    results = Path(__file__).parents[2] / "docs/examples/pytest/benchmark-results"
+    run = load_run(next(results.rglob("*.json")))
+    output = tmp_path / "site"
+    args = ["report", "--results-dir", str(results), "--baseline", "implementation=pandas", "--output", str(output)]
+    assert main([*args, "--format", "terminal", "--format", "json", "--format", "html"]) == 0
+
+    terminal = capsys.readouterr().out
+    html = (output / "index.html").read_text(encoding="utf-8")
+    data = json.loads((output / "report.json").read_bytes())
+    assert data == json.loads((output / "data/report.json").read_bytes())
+    Draft202012Validator(json.loads(schema_path("report").read_bytes())).validate(data)
+    assert Report.from_dict(data).to_dict() == data
+    assert data["source_run_ids"] == [run.run_id]
+    assert data["baseline"]["expression"] == "implementation=pandas"
+    assert data["baseline"]["metric"] == "median"
+    expected = compare_baseline(run, key="implementation", value="pandas")
+    assert len(expected.differences) == 3
+    for row, difference in zip(data["baseline"]["differences"], expected.differences, strict=True):
+        assert (row["benchmark_id"], row["base"], row["head"], row["ratio"]) == (
+            difference.benchmark_id,
+            difference.base,
+            difference.head,
+            difference.ratio,
+        )
+        assert row["reason"] is None
+        for cell in (f"{row['base']:.4g} seconds", f"{row['head']:.4g} seconds", f"{row['ratio']:.3g}×"):
+            assert cell in html and cell in terminal
+    assert "Packages: pandas" in html and "Suite revision:" in html
+    assert "<script" not in html
+
+    assert main([*args, run.run_id, "--parameter", "size=1000", "--metric", "ops", "--format", "json"]) == 0
+    filtered = json.loads((output / "report.json").read_bytes())["baseline"]
+    assert filtered["metric"] == "ops"
+    assert len(filtered["differences"]) == 1
+
+
+def test_report_baseline_rejects_multiple_runs_and_escapes_html(tmp_path, capsys):
+    source = load_run(FIXTURES / "canonical-run-v1.json")
+    tag = "<b>solver</b>"
+    measurements = tuple(
+        replace(source.measurements[0], benchmark_id=f"solve|solver={i}", parameters={"solver": name}, stats={"mean": i})
+        for i, name in enumerate((tag, "contender"))
+    )
+    results, output = tmp_path / "results", tmp_path / "site"
+    save_run(str(results), replace(source, measurements=measurements))
+    args = ["report", "--results-dir", str(results), "--baseline", f"solver={tag}", "--metric", "mean", "--output", str(output)]
+    for selection in (["--latest", "2"], ["--latest-per-benchmark"], ["latest", "previous"]):
+        assert main([*args, *selection]) == 2
+        assert "single run" in capsys.readouterr().err
+    assert main([*args, "--latest", "1", "--format", "html"]) == 0
+    html = (output / "index.html").read_text(encoding="utf-8")
+    assert tag not in html
+    assert "solver=&lt;b&gt;solver&lt;/b&gt; (mean)" in html
+    assert "<td>—</td>" in html

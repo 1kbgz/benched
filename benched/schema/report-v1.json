@@ -28,6 +28,30 @@
       "type": "array",
       "items": { "$ref": "#/$defs/benchmark" }
     },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expression", "metric", "differences"],
+      "properties": {
+        "expression": { "type": "string", "minLength": 1 },
+        "metric": { "type": "string" },
+        "differences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["benchmark_id", "base", "head", "ratio", "reason"],
+            "properties": {
+              "benchmark_id": { "type": "string", "minLength": 1 },
+              "base": { "type": ["number", "null"] },
+              "head": { "type": ["number", "null"] },
+              "ratio": { "type": ["number", "null"] },
+              "reason": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
     "warnings": {
       "type": "array",
       "items": { "type": "string" }

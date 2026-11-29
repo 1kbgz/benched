@@ -15,11 +15,12 @@ from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
 from .benchx import VariantComparison, load_comparison, load_measurements, measurement_values
-from .compare import SUPPORTED_METRICS, compare_baseline
+from .compare import SUPPORTED_METRICS
 from .config import Config, load_config
 from .model import Report, load_report
-from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, parse_parameter, resolve_selector, split_benchmark_id
+from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import compile_report
+from .reporters import baseline_table, comparison_values
 from .storage import read_runs
 
 _VIEWS = ("overview", "trend", "comparison")
@@ -200,13 +201,6 @@ def _table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table
     return table
 
 
-def _comparison_values(base: float | None, head: float | None, unit: str, ratio: float | None) -> list[str]:
-    return [
-        *(f"{value:.4g} {unit}" if value is not None else "—" for value in (base, head)),
-        f"{ratio:.3g}×" if ratio is not None else "—",
-    ]
-
-
 def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
     parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
     headers = [
@@ -230,7 +224,7 @@ def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
                 row.workload,
                 *(str(row.parameters.get(key, "—")) for key in parameters),
                 row.quantity,
-                *_comparison_values(row.baseline, row.contender, row.unit, ratio),
+                *comparison_values(row.baseline, row.contender, row.unit, ratio),
                 f"{row.effect:+.2%}" if row.effect is not None else "—",
                 verdict,
             ]
@@ -241,42 +235,16 @@ def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
 
 
 def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
-    key, value = parse_parameter(options["baseline"], label="baseline")
+    parse_parameter(options["baseline"], label="baseline")
     config = load_config(start=directory)
     stored = read_runs(_source_url(source, directory), storage_options=config.storage_options)
     stored = apply_aliases(stored, benchmarks=config.aliases.benchmarks, parameters=config.aliases.parameters)
     run = resolve_selector(stored, options.get("selector", "latest")).run
-    metric = options.get("metric", "median")
-    comparison = compare_baseline(run, key=key, value=value, metric=metric, filters=RunFilters(benchmark=options.get("benchmark")))
-    by_id = {measurement.benchmark_id: measurement for measurement in run.measurements}
-    contenders = [by_id[difference.benchmark_id] for difference in comparison.differences]
-    parameters = list(dict.fromkeys(name for contender in contenders for name in contender.parameters if name != key))
-    headers = ["Benchmark", *parameters, key, f"{options['baseline']} ({metric})", f"Contender ({metric})", "Ratio"]
-    has_reasons = any(difference.reason for difference in comparison.differences)
-    if has_reasons:
-        headers.append("Reason")
-    rows = []
-    for difference, measurement in zip(comparison.differences, contenders, strict=True):
-        workload, suffix = split_benchmark_id(difference.benchmark_id)
-        unit = "ops/s" if metric == "ops" else difference.unit
-        row = [
-            workload + suffix,
-            *(str(measurement.parameters.get(name, "—")) for name in parameters),
-            str(measurement.parameters[key]),
-            *_comparison_values(difference.base, difference.head, unit, difference.ratio),
-        ]
-        if has_reasons:
-            row.append(difference.reason or "")
-        rows.append(row)
-    table = _table(f"Run {run.run_id} compared with {options['baseline']}", headers, rows)
-    notes = []
-    if run.environment.packages:
-        versions = ", ".join(f"{name} {version}" for name, version in sorted(run.environment.packages.items()))
-        notes.append(f"Packages: {versions}")
-    if run.suite.revision:
-        revision = run.suite.revision + (" (dirty working tree)" if run.suite.dirty else "")
-        notes.append(f"Suite revision: {revision}")
-    return [table, *(nodes.paragraph(text=note) for note in (*notes, *comparison.warnings))]
+    report = compile_report(
+        (run,), filters=RunFilters(benchmark=options.get("benchmark")), baseline=options["baseline"], metric=options.get("metric", "median")
+    )
+    table = baseline_table(report)
+    return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
 
 
 class MeasurementsDirective(Directive):
