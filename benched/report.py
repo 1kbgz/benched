@@ -7,11 +7,11 @@ from typing import Any, TextIO, TypedDict
 
 import pluggy
 
-from .compare import SUPPORTED_METRICS
+from .compare import SUPPORTED_METRICS, compare_baseline
 from .config import Config
 from .hooks import ReportHookContext, call_hook, create_plugin_manager
 from .model import Identity, Measurement, Report, Run
-from .query import RunFilters, filter_measurements
+from .query import RunFilters, filter_measurements, parse_parameter
 from .reporters import ReportArtifact, Reporter, run_reporters
 
 
@@ -89,13 +89,27 @@ def _metrics(measurement: Measurement) -> dict[str, float | None]:
     return metrics
 
 
-def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None) -> Report:
+def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, baseline: str | None = None, metric: str = "median") -> Report:
     if not runs:
         raise ReportError("no runs selected for report")
     ordered_runs = sorted(runs, key=lambda run: (_timestamp(run.ended_at), run.run_id))
     active_filters = filters or RunFilters()
     benchmarks: dict[str, _Benchmark] = {}
     warnings: set[str] = set()
+    baseline_data = None
+    if baseline is not None:
+        if len(ordered_runs) != 1:
+            raise ReportError("a baseline comparison requires exactly one run")
+        key, value = parse_parameter(baseline, label="baseline")
+        comparison = compare_baseline(ordered_runs[0], key=key, value=value, metric=metric, filters=active_filters)
+        baseline_data = {
+            "expression": baseline,
+            "metric": metric,
+            "differences": [
+                {"benchmark_id": d.benchmark_id, "base": d.base, "head": d.head, "ratio": d.ratio, "reason": d.reason} for d in comparison.differences
+            ],
+        }
+        warnings.update(comparison.warnings)
     for run in ordered_runs:
         for measurement in filter_measurements(run, active_filters):
             benchmark = benchmarks.get(measurement.benchmark_id)
@@ -130,6 +144,7 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None) ->
         runs=tuple(_run_summary(run) for run in ordered_runs),
         benchmarks=tuple(dict(benchmarks[benchmark_id]) for benchmark_id in sorted(benchmarks)),
         warnings=tuple(sorted(warnings)),
+        baseline=baseline_data,
     )
     return Report.from_dict(report.to_dict())
 
@@ -140,6 +155,7 @@ def generate_report(
     *,
     filters: RunFilters,
     reporter_names: tuple[str, ...],
+    baseline: str | None = None,
     output: Path,
     metric: str,
     stream: TextIO,
@@ -149,7 +165,7 @@ def generate_report(
     manager = plugin_manager or create_plugin_manager()
     context = ReportHookContext(config=config, filters=filters, runs=list(runs))
     call_hook(manager, "benched_before_report", context)
-    report = compile_report(context.runs, filters=context.filters)
+    report = compile_report(context.runs, filters=context.filters, baseline=baseline, metric=metric)
     artifacts = run_reporters(report, reporter_names, output=output, metric=metric, stream=stream, reporters=reporters)
     context.report = report
     context.artifacts.extend(artifact.path for artifact in artifacts)

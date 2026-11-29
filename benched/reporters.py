@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from html import escape
 from importlib import metadata, resources
 from pathlib import Path
 from typing import Protocol, TextIO
 
 from .model import Report
+from .query import split_benchmark_id
 
 
 class ReporterError(RuntimeError):
@@ -36,10 +38,68 @@ def _json(report: Report) -> str:
     return json.dumps(report.to_dict(), indent=2, ensure_ascii=True) + "\n"
 
 
+@dataclass(frozen=True, slots=True)
+class BaselineTable:
+    title: str
+    headers: list[str]
+    rows: list[list[str]]
+    notes: list[str]
+
+
+def comparison_values(base: float | None, head: float | None, unit: str, ratio: float | None) -> list[str]:
+    return [
+        *(f"{value:.4g} {unit}" if value is not None else "—" for value in (base, head)),
+        f"{ratio:.3g}×" if ratio is not None else "—",
+    ]
+
+
+def baseline_table(report: Report) -> BaselineTable:
+    baseline = report.baseline
+    assert baseline is not None
+    expression, metric = baseline["expression"], baseline["metric"]
+    key = expression.partition("=")[0]
+    differences = baseline["differences"]
+    by_id = {benchmark["benchmark_id"]: benchmark for benchmark in report.benchmarks}
+    contenders = [by_id[difference["benchmark_id"]] for difference in differences]
+    parameters = list(dict.fromkeys(name for contender in contenders for name in contender["parameters"] if name != key))
+    headers = ["Benchmark", *parameters, key, f"{expression} ({metric})", f"Contender ({metric})", "Ratio"]
+    has_reasons = any(difference["reason"] for difference in differences)
+    if has_reasons:
+        headers.append("Reason")
+    rows = []
+    for difference, contender in zip(differences, contenders, strict=True):
+        workload, suffix = split_benchmark_id(contender["benchmark_id"])
+        unit = "ops/s" if metric == "ops" else contender["unit"]
+        row = [
+            workload + suffix,
+            *(str(contender["parameters"].get(name, "—")) for name in parameters),
+            str(contender["parameters"][key]),
+            *comparison_values(difference["base"], difference["head"], unit, difference["ratio"]),
+        ]
+        if has_reasons:
+            row.append(difference["reason"] or "")
+        rows.append(row)
+    run = report.runs[0]
+    notes = []
+    if packages := run["environment"].get("packages"):
+        notes.append("Packages: " + ", ".join(f"{name} {version}" for name, version in sorted(packages.items())))
+    if revision := run["suite"].get("revision"):
+        notes.append(f"Suite revision: {revision}" + (" (dirty working tree)" if run["suite"].get("dirty") else ""))
+    return BaselineTable(f"Run {run['run_id']} compared with {expression}", headers, rows, [*notes, *report.warnings])
+
+
 class TerminalReporter:
     name = "terminal"
 
     def write(self, report: Report, options: ReporterOptions) -> tuple[ReportArtifact, ...]:
+        if report.baseline is not None:
+            table = baseline_table(report)
+            print(table.title, file=options.stream)
+            for row in [table.headers, *table.rows]:
+                print(*row, sep="\t", file=options.stream)
+            for note in table.notes:
+                print(note, file=options.stream)
+            return ()
         print(f"report {len(report.source_run_ids)} runs  {len(report.benchmarks)} benchmarks  metric {options.metric}", file=options.stream)
         for benchmark in report.benchmarks:
             series = benchmark["series"]
@@ -66,12 +126,36 @@ class HtmlReporter:
         data_directory = options.output / "data"
         assets_directory = options.output / "assets"
         data_directory.mkdir(parents=True, exist_ok=True)
-        assets_directory.mkdir(parents=True, exist_ok=True)
         report_path = data_directory / "report.json"
-        script_path = assets_directory / "benched.js"
-        style_path = assets_directory / "benched.css"
         index_path = options.output / "index.html"
         report_path.write_text(_json(report), encoding="utf-8")
+        if report.baseline is not None:
+            table = baseline_table(report)
+            headers = "".join(f'<th scope="col">{escape(label)}</th>' for label in table.headers)
+            rows = "\n".join("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in row) + "</tr>" for row in table.rows)
+            notes = "\n".join(f"<p>{escape(note)}</p>" for note in table.notes)
+            index_path.write_text(
+                f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(table.title)}</title>
+<style>
+:root {{color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif}}
+body {{margin: 2rem}} main {{overflow-x: auto}}
+table {{border-collapse: collapse; font-variant-numeric: tabular-nums}}
+caption {{font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem; text-align: start}}
+td, th {{text-align: start; padding: .4rem .75rem; border-bottom: 1px solid GrayText}}
+</style></head>
+<body><main><table><caption>{escape(table.title)}</caption>
+<thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>
+{notes}</main></body></html>
+""",
+                encoding="utf-8",
+            )
+            return (ReportArtifact(kind="html", path=index_path), ReportArtifact(kind="json", path=report_path))
+        assets_directory.mkdir(parents=True, exist_ok=True)
+        script_path = assets_directory / "benched.js"
+        style_path = assets_directory / "benched.css"
         extension = resources.files("benched").joinpath("extension")
         script_path.write_bytes(extension.joinpath("cdn/index.js").read_bytes())
         style_path.write_bytes(extension.joinpath("css/index.css").read_bytes())

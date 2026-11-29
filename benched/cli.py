@@ -246,6 +246,7 @@ def _report(arguments: list[str]) -> int:
     parser.add_argument("--output", default="build/benched")
     parser.add_argument("--metric", choices=SUPPORTED_METRICS)
     parser.add_argument("--preset")
+    parser.add_argument("--baseline", metavar="KEY=VALUE", help="compare variants within one run (default: latest successful run)")
     parser.add_argument("--latest", type=int, metavar="N")
     parser.add_argument("--latest-per-benchmark", action="store_true")
     _add_filters(parser)
@@ -270,10 +271,16 @@ def _report(arguments: list[str]) -> int:
     if options.latest_per_benchmark and options.selectors:
         raise ReportError("--latest-per-benchmark cannot be combined with explicit selectors")
     filters = _filters(options)
-    if not filters.statuses:
+    if not filters.statuses and options.baseline is None:
         filters = replace(filters, statuses=("success",))
     stored_runs = _read_runs(config)
-    if options.latest_per_benchmark:
+    if options.baseline is not None:
+        if len(options.selectors) > 1 or options.latest_per_benchmark or options.latest not in (None, 1):
+            raise ReportError("--baseline requires a single run; use one selector or --latest 1")
+        selector = options.selectors[0] if options.selectors else "latest"
+        selector_filters = replace(filters, benchmark=None, group=None, parameters={})
+        selected_runs = [resolve_selector(stored_runs, selector, filters=selector_filters).run]
+    elif options.latest_per_benchmark:
         selected_runs = [stored.run for stored in latest_measurements(stored_runs, filters)]
     elif options.selectors:
         selected = [resolve_selector(stored_runs, selector, filters=filters) for selector in options.selectors]
@@ -289,6 +296,7 @@ def _report(arguments: list[str]) -> int:
         config,
         selected_runs,
         filters=filters,
+        baseline=options.baseline,
         reporter_names=tuple(options.formats or ("terminal",)),
         output=output,
         metric=options.metric or "median",

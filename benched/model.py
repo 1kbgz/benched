@@ -269,6 +269,7 @@ class Report:
     benchmarks: tuple[dict[str, Any], ...] = ()
     warnings: tuple[str, ...] = ()
     schema_version: int = REPORT_SCHEMA_VERSION
+    baseline: dict[str, Any] | None = None
 
     @classmethod
     def from_dict(cls, value: Any) -> Report:
@@ -293,6 +294,7 @@ class Report:
             runs=tuple(dict(item) for item in runs),
             benchmarks=tuple(dict(item) for item in benchmarks),
             warnings=tuple(warnings),
+            baseline=dict(_mapping(data["baseline"], "report.baseline")) if "baseline" in data else None,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -303,6 +305,7 @@ class Report:
             "runs": list(self.runs),
             "benchmarks": list(self.benchmarks),
             "warnings": list(self.warnings),
+            **({"baseline": self.baseline} if self.baseline is not None else {}),
         }
 
 
