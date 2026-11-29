@@ -221,8 +221,9 @@ parameters stable (for example, <code class="docutils literal notranslate"><span
 in the same series.</p>
 <section id="publish-a-standalone-pandas-and-polars-comparison">
 <h3>Publish a standalone pandas and Polars comparison<a class="headerlink" href="#publish-a-standalone-pandas-and-polars-comparison" title="Link to this heading">¶</a></h3>
-<p>This pytest suite timed the sum of an Int64 series at three sizes. Each test built
-the series before timing the sum. The table reads one committed run.</p>
+<p>This table reads a committed pytest-benchmark run. The
+<a class="reference external" href="https://github.com/1kbgz/benched/blob/535c1ec0ceb5f6ab33646677e7db4bc2f4691a51/docs/examples/pytest/test_series_sum.py">recorded suite</a>
+timed the bound <code class="docutils literal notranslate"><span class="pre">Series.sum</span></code> method at three input sizes.</p>
 <table class="docutils align-default" id="id1">
 <caption><span class="caption-text">Run dba5029bc6f64772bf62a5cf33d13cab compared with implementation=pandas</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
 <thead>
@@ -260,15 +261,19 @@ the series before timing the sum. The table reads one committed run.</p>
 </table>
 <p>Packages: pandas 3.1.1, polars 2.2.0</p>
 <p>Suite revision: 535c1ec0ceb5f6ab33646677e7db4bc2f4691a51</p>
-<p>To repeat the measurement, install Benched, pandas, and Polars in the benchmark
-environment. From <code class="docutils literal notranslate"><span class="pre">docs/examples/pytest</span></code>, run:</p>
+<p>To record a new run, install Benched, pandas, and Polars in the benchmark
+environment. The pytest suite now times the same function as the
+<a class="reference internal" href="embed-benchx-comparison.html#reproduce-the-example"><span class="std std-ref">BenchX pyperf example</span></a>.
+Both timers include the lookup of the prepared series and the call to <code class="docutils literal notranslate"><span class="pre">sum()</span></code>.
+Pytest checks the returned sum after timing. From <code class="docutils literal notranslate"><span class="pre">docs/examples/pytest</span></code>, run:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>run
 benched<span class="w"> </span>compare<span class="w"> </span>latest<span class="w"> </span>--baseline<span class="w"> </span><span class="nv">implementation</span><span class="o">=</span>pandas
 </pre></div>
 </div>
 <p>Commit the new JSON under <code class="docutils literal notranslate"><span class="pre">benchmark-results/</span></code> and set <code class="docutils literal notranslate"><span class="pre">:selector:</span></code> to its run ID
 when you want to publish it. The documentation build needs only Benched, Sphinx,
-and the saved results. <a class="reference download internal" download="" href="../../../_downloads/0324d8a1e4a4c159ef38aab1f9062534/test_series_sum.py"><code class="xref download docutils literal notranslate"><span class="pre">Benchmark</span> <span class="pre">source</span></code></a> ·
+and the saved results. <a class="reference download internal" download="" href="../../../_downloads/5a5a0963efa4f25c97c145ec90cb0203/series_sum.py"><code class="xref download docutils literal notranslate"><span class="pre">Shared</span> <span class="pre">workload</span></code></a> ·
+<a class="reference download internal" download="" href="../../../_downloads/0324d8a1e4a4c159ef38aab1f9062534/test_series_sum.py"><code class="xref download docutils literal notranslate"><span class="pre">Pytest</span> <span class="pre">benchmark</span></code></a> ·
 <a class="reference download internal" download="" href="../../../_downloads/03b2120558756c84ebe3d5d0d35aa4c8/pyproject.toml"><code class="xref download docutils literal notranslate"><span class="pre">Suite</span> <span class="pre">configuration</span></code></a></p>
 </section>
 </section>
@@ -331,7 +336,7 @@ sources are read when Sphinx rebuilds the document, but cannot notify Sphinx abo
 external changes.</p>
 <p>This live example preselects two machines, two Python versions, and two memory buckets
 while omitting their controls:</p>
-<benched-report src="../../../_static/benched/reports/docs-results-8c53993f89d8.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
+<benched-report src="../../../_static/benched/reports/docs-results-5e9c844a2fcf.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
 <section id="match-the-surrounding-sphinx-theme">
 <h2>Match the surrounding Sphinx theme<a class="headerlink" href="#match-the-surrounding-sphinx-theme" title="Link to this heading">¶</a></h2>
 <p>Inherited reports automatically match Furo, Fuma, Sphinx Awesome, PyData, and

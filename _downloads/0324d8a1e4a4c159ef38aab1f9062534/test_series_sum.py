@@ -1,15 +1,10 @@
-"""Compare summing contiguous Int64 series at three sizes."""
+"""Run the shared series sum workload with pytest-benchmark."""
 
-import pandas as pd
-import polars as pl
 import pytest
+from series_sum import IMPLEMENTATIONS, SIZES, bench_series_sum
 
 
-@pytest.mark.parametrize("implementation", ["pandas", "polars"])
-@pytest.mark.parametrize("size", [1_000, 100_000, 1_000_000])
+@pytest.mark.parametrize("implementation", IMPLEMENTATIONS)
+@pytest.mark.parametrize("size", SIZES)
 def test_series_sum(benchmark, implementation, size):
-    if implementation == "pandas":
-        series = pd.Series(range(size), dtype="int64")
-    else:
-        series = pl.Series(range(size), dtype=pl.Int64)
-    assert benchmark(series.sum) == size * (size - 1) // 2
+    assert benchmark(bench_series_sum, implementation, size) == size * (size - 1) // 2
