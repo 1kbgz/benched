@@ -58,7 +58,7 @@ jobs:
       - name: Test
         run: make coverage
 
-      - name: Replay the BenchX documentation example
+      - name: Run the shared workload and replay the BenchX comparison
         run: python -m pytest -o addopts="" scripts/test_benchx_replay.py
 
       - name: Upload test results
