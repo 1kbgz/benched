@@ -88,6 +88,27 @@ def test_blocks_context_mismatch_unless_allowed():
     assert allowed.warnings[0].startswith("machine fingerprint differs")
 
 
+@pytest.mark.parametrize(
+    ("base_metadata", "head_metadata", "detail"),
+    [
+        ({"release": "6.8.0-136", "cpu_count": 2}, {"release": "6.8.0-117", "cpu_count": 2}, "recorded release: '6.8.0-136' vs '6.8.0-117'"),
+        ({}, {"cpu_count": 2}, "recorded cpu_count: <missing> vs 2"),
+        ({}, {}, "stored fingerprints: 'machine-fingerprint' vs 'other'"),
+    ],
+)
+def test_explains_machine_mismatch_for_same_machine_id(base_metadata, head_metadata, detail):
+    base = _run("base", 10.0)
+    head = _run("head", 12.0)
+    base = replace(base, machine=replace(base.machine, metadata=base_metadata))
+    head = replace(head, machine=replace(head.machine, metadata=head_metadata, fingerprint="other"))
+    message = f"machine fingerprint differs ('ci'), {detail}"
+
+    with pytest.raises(CompatibilityError) as exc:
+        compare_runs(base, head)
+    assert str(exc.value) == f"incompatible runs: {message}"
+    assert compare_runs(base, head, allow_mismatch=True).warnings == (message,)
+
+
 def test_rejects_failed_run_with_distinct_error():
     with pytest.raises(BenchmarkRunError, match="unsuccessful run: head"):
         compare_runs(_run("base", 10.0), _run("head", 11.0, status="failed"))
