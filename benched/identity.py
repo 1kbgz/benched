@@ -114,6 +114,29 @@ def machine_fingerprint(*, architecture: object = None, cpu: object = None, cpu_
     return _fingerprint(hardware)
 
 
+def _verified_hardware_fingerprint(machine: MachineInfo) -> str | None:
+    metadata = machine.metadata
+    architecture, cpu, count = metadata.get("architecture"), metadata.get("processor"), metadata.get("cpu_count")
+    if not isinstance(architecture, str) or not architecture.strip() or not isinstance(cpu, str) or not cpu.strip():
+        return None
+    if type(count) is not int or count < 1:
+        return None
+    hardware = machine_fingerprint(architecture=architecture, cpu=cpu, cpu_count=count)
+    # Older native runs hashed the full machine metadata, including the kernel release.
+    if machine.fingerprint == hardware or machine.fingerprint == _fingerprint(metadata):
+        return hardware
+    return None
+
+
+def machines_match(base: MachineInfo, head: MachineInfo) -> bool:
+    if base.fingerprint == head.fingerprint:
+        return True
+    if base.id != head.id:
+        return False
+    hardware = _verified_hardware_fingerprint(base)
+    return hardware is not None and hardware == _verified_hardware_fingerprint(head)
+
+
 def _total_memory_bytes() -> int | None:
     try:
         pages = os.sysconf("SC_PHYS_PAGES")

@@ -13,7 +13,8 @@ from benched.compare import (
     parse_threshold,
     regression_gate,
 )
-from benched.model import load_run
+from benched.identity import machine_fingerprint
+from benched.model import MachineInfo, load_run
 from benched.query import RunFilters, encode_benchmark_id
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -107,6 +108,51 @@ def test_explains_machine_mismatch_for_same_machine_id(base_metadata, head_metad
         compare_runs(base, head)
     assert str(exc.value) == f"incompatible runs: {message}"
     assert compare_runs(base, head, allow_mismatch=True).warnings == (message,)
+
+
+@pytest.fixture
+def legacy_csp_runs():
+    metadata = {"system": "Linux", "architecture": "x86_64", "processor": "x86_64", "cpu_count": 2, "memory_gib": 4.0}
+    # Fingerprints and releases from two archived hetzner-cx23 runs.
+    base = MachineInfo(
+        "hetzner-cx23", "ef6f210ab7765db47e5a87e7e96124c3a5af3f2b70b6d787d2c60e42cda05c85", metadata | {"release": "6.8.0-136-generic"}
+    )
+    head = MachineInfo(
+        "hetzner-cx23", "b608de289578aaa2075bafdfaa308c45740f0eed244bcf60f4f56b2b30d5674d", metadata | {"release": "6.8.0-117-generic"}
+    )
+    return replace(_run("base", 10), machine=base), replace(_run("head", 11), machine=head)
+
+
+def test_compares_verified_legacy_and_current_machine_fingerprints(legacy_csp_runs):
+    base, head = legacy_csp_runs
+    current = replace(head, machine=replace(head.machine, fingerprint=machine_fingerprint(architecture="x86_64", cpu="x86_64", cpu_count=2)))
+    for other in (head, current):
+        assert compare_runs(base, other).warnings == ()
+        assert compare_runs(other, base).warnings == ()
+
+
+def test_legacy_comparison_still_requires_matching_context(legacy_csp_runs):
+    base, head = legacy_csp_runs
+    changed_cpu = replace(
+        head.machine,
+        metadata=head.machine.metadata | {"cpu_count": 4},
+        fingerprint=machine_fingerprint(architecture="x86_64", cpu="x86_64", cpu_count=4),
+    )
+    for machine in (changed_cpu, replace(head.machine, id="other"), replace(head.machine, fingerprint="unknown")):
+        with pytest.raises(CompatibilityError, match="machine fingerprint differs"):
+            compare_runs(base, replace(head, machine=machine))
+    with pytest.raises(CompatibilityError, match="environment fingerprint differs"):
+        compare_runs(base, replace(head, environment=replace(head.environment, fingerprint="other")))
+    with pytest.raises(CompatibilityError, match="subject differs"):
+        compare_runs(base, replace(head, subject=replace(head.subject, name="other")))
+
+
+def test_rejects_incomplete_hardware_even_with_valid_fingerprints():
+    metadata = {"architecture": "x86_64", "cpu_count": 2, "release": "6.8.0"}
+    base = MachineInfo("ci", "916ee87a3a5bb4a6447fbd21cbbd19aaea9769d83e1fbdd7495a8fa78ef4f18a", metadata)
+    head = replace(base, fingerprint=machine_fingerprint(architecture="x86_64", cpu_count=2))
+    with pytest.raises(CompatibilityError, match="machine fingerprint differs"):
+        compare_runs(replace(_run("base", 10), machine=base), replace(_run("head", 11), machine=head))
 
 
 def test_rejects_failed_run_with_distinct_error():

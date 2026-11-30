@@ -173,6 +173,11 @@ usage errors, `3` for incompatible data, and `4` for an explicitly selected fail
 benchmark run. `--allow-mismatch` permits deliberate machine or environment mismatch
 while retaining warnings.
 
+Older native runs included the kernel release in the machine fingerprint. For runs
+with the same machine ID, `benched compare` can verify the saved fingerprints and
+match the recorded architecture, processor, and CPU count across kernel updates.
+The original kernel releases remain in the saved results.
+
 ## Reports and extensions
 
 `benched report` accepts the same run and measurement filters as history and compare.
