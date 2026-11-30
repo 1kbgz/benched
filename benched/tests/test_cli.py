@@ -368,3 +368,22 @@ def test_report_baseline_rejects_multiple_runs_and_escapes_html(tmp_path, capsys
     assert tag not in html
     assert "solver=&lt;b&gt;solver&lt;/b&gt; (mean)" in html
     assert "<td>—</td>" in html
+
+
+def test_report_publishes_saved_benchx_comparison(tmp_path, capsys):
+    example = Path(__file__).parents[2] / "docs/examples/benchx"
+    output = tmp_path / "site"
+    args = ["report", "--benchx-comparison", str(example / "comparison.json"), str(example / "measurements.zip"), "--output", str(output)]
+    assert main([*args, "--benchmark", "bench_series_sum"]) == 0
+    assert list(output.iterdir()) == [output / "index.html"]
+    html = (output / "index.html").read_text(encoding="utf-8")
+    assert "polars 2.2.0 compared with pandas 3.1.1" in html
+    assert html.count("<td>bench_series_sum</td>") == 3
+    assert "<td>0.0775×</td><td>-92.17%</td><td>improved [baseline: env-mismatch, contender: env-mismatch]</td>" in html
+    assert "Method: benchx/paired-relative/v2" in html
+    assert main([*args, "--benchmark", "missing"]) == 2
+    assert "no matching workloads" in capsys.readouterr().err
+    assert main([*args, "--format", "json"]) == 2
+    assert "supports only --format html" in capsys.readouterr().err
+    assert main([*args, "--latest", "0"]) == 2
+    assert "cannot be combined with --latest" in capsys.readouterr().err

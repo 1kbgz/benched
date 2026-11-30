@@ -7,6 +7,7 @@ from importlib import metadata, resources
 from pathlib import Path
 from typing import Protocol, TextIO
 
+from .benchx import VariantComparison
 from .model import Report
 from .query import split_benchmark_id
 
@@ -88,6 +89,38 @@ def baseline_table(report: Report) -> BaselineTable:
     return BaselineTable(f"Run {run['run_id']} compared with {expression}", headers, rows, [*notes, *report.warnings])
 
 
+def benchx_table(report: VariantComparison) -> BaselineTable:
+    parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
+    headers = [
+        "Benchmark",
+        *parameters,
+        "Quantity",
+        f"{report.baseline} (median)",
+        f"{report.contender} (median)",
+        "Ratio",
+        "Paired effect",
+        "Verdict",
+    ]
+    rows = []
+    for row in report.rows:
+        ratio = row.contender / row.baseline if row.contender is not None and row.baseline else None
+        verdict = row.verdict + (f" ({row.reason})" if row.reason else "")
+        if row.caveats:
+            verdict += " [" + ", ".join(row.caveats) + "]"
+        rows.append(
+            [
+                row.workload,
+                *(str(row.parameters.get(key, "—")) for key in parameters),
+                row.quantity,
+                *comparison_values(row.baseline, row.contender, row.unit, ratio),
+                f"{row.effect:+.2%}" if row.effect is not None else "—",
+                verdict,
+            ]
+        )
+    method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
+    return BaselineTable(f"{report.contender} compared with {report.baseline}", headers, rows, [method])
+
+
 class TerminalReporter:
     name = "terminal"
 
@@ -119,23 +152,12 @@ class JsonReporter:
         return (ReportArtifact(kind="json", path=path),)
 
 
-class HtmlReporter:
-    name = "html"
-
-    def write(self, report: Report, options: ReporterOptions) -> tuple[ReportArtifact, ...]:
-        data_directory = options.output / "data"
-        assets_directory = options.output / "assets"
-        data_directory.mkdir(parents=True, exist_ok=True)
-        report_path = data_directory / "report.json"
-        index_path = options.output / "index.html"
-        report_path.write_text(_json(report), encoding="utf-8")
-        if report.baseline is not None:
-            table = baseline_table(report)
-            headers = "".join(f'<th scope="col">{escape(label)}</th>' for label in table.headers)
-            rows = "\n".join("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in row) + "</tr>" for row in table.rows)
-            notes = "\n".join(f"<p>{escape(note)}</p>" for note in table.notes)
-            index_path.write_text(
-                f"""<!doctype html>
+def write_comparison_html(index_path: Path, table: BaselineTable) -> None:
+    headers = "".join(f'<th scope="col">{escape(label)}</th>' for label in table.headers)
+    rows = "\n".join("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in row) + "</tr>" for row in table.rows)
+    notes = "\n".join(f"<p>{escape(note)}</p>" for note in table.notes)
+    index_path.write_text(
+        f"""<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(table.title)}</title>
@@ -150,8 +172,23 @@ td, th {{text-align: start; padding: .4rem .75rem; border-bottom: 1px solid Gray
 <thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>
 {notes}</main></body></html>
 """,
-                encoding="utf-8",
-            )
+        encoding="utf-8",
+    )
+
+
+class HtmlReporter:
+    name = "html"
+
+    def write(self, report: Report, options: ReporterOptions) -> tuple[ReportArtifact, ...]:
+        data_directory = options.output / "data"
+        assets_directory = options.output / "assets"
+        data_directory.mkdir(parents=True, exist_ok=True)
+        report_path = data_directory / "report.json"
+        index_path = options.output / "index.html"
+        report_path.write_text(_json(report), encoding="utf-8")
+        if report.baseline is not None:
+            table = baseline_table(report)
+            write_comparison_html(index_path, table)
             return (ReportArtifact(kind="html", path=index_path), ReportArtifact(kind="json", path=report_path))
         assets_directory.mkdir(parents=True, exist_ok=True)
         script_path = assets_directory / "benched.js"
