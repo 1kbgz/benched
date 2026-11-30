@@ -138,6 +138,9 @@
     <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-the-comparison-as-standalone-html">Publish the comparison as standalone HTML</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#show-measurements-from-a-single-benchmark">Show measurements from a single benchmark</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -207,6 +210,14 @@
 </pre></div>
 </div>
 <p>The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.</p>
+</section>
+<section id="publish-the-comparison-as-standalone-html">
+<h2>Publish the comparison as standalone HTML<a class="headerlink" href="#publish-the-comparison-as-standalone-html" title="Link to this heading">¶</a></h2>
+<p>From the directory containing the downloaded example files, run:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>report<span class="w"> </span>--benchx-comparison<span class="w"> </span>comparison.json<span class="w"> </span>measurements.zip<span class="w"> </span>--output<span class="w"> </span>site
+</pre></div>
+</div>
+<p>Open or publish <code class="docutils literal notranslate"><span class="pre">site/index.html</span></code>. The file contains the same table as the Sphinx directive and works offline. To publish one workload from a larger comparison, add <code class="docutils literal notranslate"><span class="pre">--benchmark</span></code> followed by its exact name.</p>
 </section>
 <section id="show-measurements-from-a-single-benchmark">
 <h2>Show measurements from a single benchmark<a class="headerlink" href="#show-measurements-from-a-single-benchmark" title="Link to this heading">¶</a></h2>
@@ -653,6 +664,9 @@ bx<span class="w"> </span>compare<span class="w"> </span>.<span class="w"> </spa
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
     <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-the-comparison-as-standalone-html">Publish the comparison as standalone HTML</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#show-measurements-from-a-single-benchmark">Show measurements from a single benchmark</a>
