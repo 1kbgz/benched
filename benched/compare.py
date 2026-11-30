@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Any, Literal
 
+from .identity import machines_match
 from .model import MachineInfo, Measurement, Run
 from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
 
@@ -79,7 +80,7 @@ def _context_mismatches(base: Run, head: Run) -> tuple[str, ...]:
     mismatches: list[str] = []
     if base.subject.name != head.subject.name:
         mismatches.append(f"subject differs ({base.subject.name!r} vs {head.subject.name!r})")
-    if base.machine.fingerprint != head.machine.fingerprint:
+    if not machines_match(base.machine, head.machine):
         mismatches.append(_machine_mismatch(base.machine, head.machine))
     if base.environment.fingerprint != head.environment.fingerprint:
         mismatches.append(f"environment fingerprint differs ({base.environment.python_version!r} vs {head.environment.python_version!r})")
