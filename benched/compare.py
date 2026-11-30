@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Any, Literal
 
-from .model import Measurement, Run
+from .model import MachineInfo, Measurement, Run
 from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
 
 SUPPORTED_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory")
@@ -63,12 +63,24 @@ class RegressionThreshold:
     percentage: bool
 
 
+def _machine_mismatch(base: MachineInfo, head: MachineInfo) -> str:
+    names = repr(base.id) if base.id == head.id else f"{base.id!r} vs {head.id!r}"
+    differences = []
+    for key in ("architecture", "processor", "cpu_count", "memory_gib", "system", "release"):
+        if base.metadata.get(key) != head.metadata.get(key):
+            before = repr(base.metadata[key]) if key in base.metadata else "<missing>"
+            after = repr(head.metadata[key]) if key in head.metadata else "<missing>"
+            differences.append(f"{key}: {before} vs {after}")
+    detail = "recorded " + ", ".join(differences) if differences else f"stored fingerprints: {base.fingerprint!r} vs {head.fingerprint!r}"
+    return f"machine fingerprint differs ({names}), {detail}"
+
+
 def _context_mismatches(base: Run, head: Run) -> tuple[str, ...]:
     mismatches: list[str] = []
     if base.subject.name != head.subject.name:
         mismatches.append(f"subject differs ({base.subject.name!r} vs {head.subject.name!r})")
     if base.machine.fingerprint != head.machine.fingerprint:
-        mismatches.append(f"machine fingerprint differs ({base.machine.id!r} vs {head.machine.id!r})")
+        mismatches.append(_machine_mismatch(base.machine, head.machine))
     if base.environment.fingerprint != head.environment.fingerprint:
         mismatches.append(f"environment fingerprint differs ({base.environment.python_version!r} vs {head.environment.python_version!r})")
     return tuple(mismatches)
