@@ -91,7 +91,9 @@ def smoke(artifact: Path) -> None:
         _run([str(python), "-m", "sphinx", "-W", "-b", "html", "docs", "docs/_build"], cwd=project)
 
         report = json.loads(project.joinpath("report/data/report.json").read_text(encoding="utf-8"))
-        if len(report["source_run_ids"]) != 1 or len(report["benchmarks"]) != 1:
+        timing = "benchmarks/test_smoke.py::test_filter_empty_history"
+        benchmark_ids = [row["benchmark_id"] for row in report["benchmarks"]]
+        if len(report["source_run_ids"]) != 1 or benchmark_ids not in ([timing], [timing, f"{timing}:peak-memory"]):
             raise RuntimeError(f"unexpected report contents for {artifact.name}")
         required = (
             project / "report/index.html",
