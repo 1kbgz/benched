@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .asv import AsvImportError, import_asv_results, infer_asv_identities
+from .benchx import load_comparison
 from .compare import (
     SUPPORTED_METRICS,
     BenchmarkRunError,
@@ -27,7 +28,7 @@ from .hooks import PluginError
 from .pytest_import import PytestImportError, PytestImportOptions, import_pytest_benchmarks
 from .query import QueryError, RunFilters, apply_aliases, filter_measurements, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import ReportError, generate_report
-from .reporters import ReporterError
+from .reporters import ReporterError, benchx_table, write_comparison_html
 from .runner import RunnerError, collect_benchmarks, run_benchmarks
 from .serve import ServeError, serve
 from .storage import StorageError, compact_runs, read_runs
@@ -241,17 +242,38 @@ def _compare(arguments: list[str]) -> int:
 
 def _report(arguments: list[str]) -> int:
     parser = _config_parser("benched report")
-    parser.add_argument("selectors", nargs="*")
+    parser.add_argument("selectors", nargs="*", default=[])
     parser.add_argument("--format", action="append", default=[], dest="formats")
     parser.add_argument("--output", default="build/benched")
     parser.add_argument("--metric", choices=SUPPORTED_METRICS)
     parser.add_argument("--preset")
     parser.add_argument("--baseline", metavar="KEY=VALUE", help="compare variants within one run (default: latest successful run)")
+    parser.add_argument(
+        "--benchx-comparison", nargs=2, type=Path, metavar=("DOCUMENT", "MEASUREMENTS"), help="write HTML from a saved BenchX variants comparison"
+    )
     parser.add_argument("--latest", type=int, metavar="N")
     parser.add_argument("--latest-per-benchmark", action="store_true")
     _add_filters(parser)
     options = parser.parse_args(arguments)
     config = _config(options)
+    output = config.project_root / options.output
+    if options.benchx_comparison is not None:
+        supported = {"benchx_comparison", "benchmark", "output", "formats", "pyproject"}
+        for name, value in vars(options).items():
+            if name not in supported and value != parser.get_default(name):
+                argument = "run selectors" if name == "selectors" else "--" + name.replace("_", "-")
+                raise ReportError(f"--benchx-comparison cannot be combined with {argument}")
+        if any(fmt != "html" for fmt in options.formats):
+            raise ReportError("--benchx-comparison supports only --format html")
+        try:
+            comparison = load_comparison(*options.benchx_comparison, benchmark=options.benchmark)
+            table = benchx_table(comparison)
+            output.mkdir(parents=True, exist_ok=True)
+            write_comparison_html(output / "index.html", table)
+        except Exception as error:
+            raise ReportError(f"cannot publish BenchX comparison: {error}") from error
+        print(f"wrote html {output / 'index.html'}")
+        return 0
     if options.preset is not None:
         preset = config.reports.get(options.preset)
         if preset is None:
@@ -289,9 +311,6 @@ def _report(arguments: list[str]) -> int:
         selected_runs = [stored.run for stored in filter_runs(stored_runs, filters)]
     if options.latest is not None:
         selected_runs = selected_runs[-options.latest :]
-    output = Path(options.output)
-    if not output.is_absolute():
-        output = config.project_root / output
     _, artifacts = generate_report(
         config,
         selected_runs,

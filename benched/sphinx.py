@@ -14,13 +14,13 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
-from .benchx import VariantComparison, load_comparison, load_measurements, measurement_values
+from .benchx import load_comparison, load_measurements, measurement_values
 from .compare import SUPPORTED_METRICS
 from .config import Config, load_config
 from .model import Report, load_report
 from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import compile_report
-from .reporters import baseline_table, comparison_values
+from .reporters import BaselineTable, baseline_table, benchx_table
 from .storage import read_runs
 
 _VIEWS = ("overview", "trend", "comparison")
@@ -201,37 +201,8 @@ def _table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table
     return table
 
 
-def _benchx_table(report: VariantComparison) -> list[nodes.Node]:
-    parameters = list(dict.fromkeys(key for row in report.rows for key in row.parameters))
-    headers = [
-        "Benchmark",
-        *parameters,
-        "Quantity",
-        f"{report.baseline} (median)",
-        f"{report.contender} (median)",
-        "Ratio",
-        "Paired effect",
-        "Verdict",
-    ]
-    rows = []
-    for row in report.rows:
-        ratio = row.contender / row.baseline if row.contender is not None and row.baseline else None
-        verdict = row.verdict + (f" ({row.reason})" if row.reason else "")
-        if row.caveats:
-            verdict += " [" + ", ".join(row.caveats) + "]"
-        rows.append(
-            [
-                row.workload,
-                *(str(row.parameters.get(key, "—")) for key in parameters),
-                row.quantity,
-                *comparison_values(row.baseline, row.contender, row.unit, ratio),
-                f"{row.effect:+.2%}" if row.effect is not None else "—",
-                verdict,
-            ]
-        )
-    table = _table(f"{report.contender} compared with {report.baseline}", headers, rows)
-    method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
-    return [table, nodes.paragraph(text=method)]
+def _comparison_nodes(table: BaselineTable) -> list[nodes.Node]:
+    return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
 
 
 def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
@@ -243,8 +214,7 @@ def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> li
     report = compile_report(
         (run,), filters=RunFilters(benchmark=options.get("benchmark")), baseline=options["baseline"], metric=options.get("metric", "median")
     )
-    table = baseline_table(report)
-    return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
+    return _comparison_nodes(baseline_table(report))
 
 
 class MeasurementsDirective(Directive):
@@ -328,7 +298,7 @@ class ComparisonDirective(Directive):
             else:
                 env.note_dependency(str(source.resolve()))
         try:
-            return _benchx_table(load_comparison(comparison_file, results, self.options.get("benchmark")))
+            return _comparison_nodes(benchx_table(load_comparison(comparison_file, results, self.options.get("benchmark"))))
         except Exception as error:
             raise self.error(f"cannot read BenchX comparison: {error}") from error
 

@@ -23,6 +23,16 @@ Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX v
 
 The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.
 
+## Publish the comparison as standalone HTML
+
+From the directory containing the downloaded example files, run:
+
+```bash
+benched report --benchx-comparison comparison.json measurements.zip --output site
+```
+
+Open or publish `site/index.html`. The file contains the same table as the Sphinx directive and works offline. To publish one workload from a larger comparison, add `--benchmark` followed by its exact name.
+
 ## Show measurements from a single benchmark
 
 Enable `benched.sphinx` and point `benched-measurements` at a BenchX 0.1.0
