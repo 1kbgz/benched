@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from benched.config import load_config
-from benched.hooks import PluginError, ReportHookContext, RunHookContext, call_hook, create_plugin_manager, hookimpl
+from benched.hooks import BenchmarkHookContext, PluginError, ReportHookContext, RunHookContext, call_hook, create_plugin_manager, hookimpl
 from benched.model import load_run
 from benched.query import RunFilters
 
@@ -13,6 +13,15 @@ FIXTURES = Path(__file__).with_name("fixtures")
 
 def _config(tmp_path):
     return load_config(start=tmp_path, environ={})
+
+
+def test_benchmark_context_repr_omits_environment_values(tmp_path):
+    config = replace(_config(tmp_path), env={"CONFIGURED": "from-project-config"})
+    context = BenchmarkHookContext(config, [], {"INHERITED": "from-parent-process", **config.env}, tmp_path, "2026-01-01T00:00:00Z")
+
+    displayed = repr(context)
+    assert "from-parent-process" not in displayed
+    assert "from-project-config" not in displayed
 
 
 def test_hooks_run_once_in_plugin_name_order(tmp_path):
