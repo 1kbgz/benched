@@ -48,7 +48,7 @@ class Config:
     project_version: str | None
     suite: IdentityConfig
     subject: IdentityConfig
-    env: dict[str, str] = field(default_factory=dict)
+    env: dict[str, str] = field(default_factory=dict, repr=False)
     aliases: AliasesConfig = field(default_factory=AliasesConfig)
     reports: dict[str, ReportPreset] = field(default_factory=dict)
     packages: tuple[str, ...] = ()

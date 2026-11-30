@@ -22,7 +22,7 @@ class PluginError(RuntimeError):
 class BenchmarkHookContext:
     config: Config
     pytest_args: list[str]
-    environment: dict[str, str]
+    environment: dict[str, str] = field(repr=False)
     raw_path: Path
     started_at: str
     ended_at: str | None = None
