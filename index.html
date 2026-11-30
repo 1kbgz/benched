@@ -313,6 +313,10 @@ Comparison exit codes are <code class="docutils literal notranslate"><span class
 usage errors, <code class="docutils literal notranslate"><span class="pre">3</span></code> for incompatible data, and <code class="docutils literal notranslate"><span class="pre">4</span></code> for an explicitly selected failed
 benchmark run. <code class="docutils literal notranslate"><span class="pre">--allow-mismatch</span></code> permits deliberate machine or environment mismatch
 while retaining warnings.</p>
+<p>Older native runs included the kernel release in the machine fingerprint. For runs
+with the same machine ID, <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">compare</span></code> can verify the saved fingerprints and
+match the recorded architecture, processor, and CPU count across kernel updates.
+The original kernel releases remain in the saved results.</p>
 </section>
 <section id="reports-and-extensions">
 <h2>Reports and extensions<a class="headerlink" href="#reports-and-extensions" title="Link to this heading">¶</a></h2>
