@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from benched.export import ExportError, tabulate, write_csv
-from benched.model import load_run
+from benched.export import ExportError, tabulate, write_csv, write_parquet
+from benched.model import Run, load_run
 from benched.query import RunFilters, encode_benchmark_id
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -72,7 +72,6 @@ def test_write_csv_serializes_missing_and_structured_values(tmp_path):
 def test_write_parquet_round_trips_rows(tmp_path):
     pyarrow = pytest.importorskip("pyarrow")
     parquet = pytest.importorskip("pyarrow.parquet")
-    from benched.export import write_parquet
 
     run = _run(parse={"size": 100}, solve={"solver": "mosek"})
     columns, rows = tabulate([run])
@@ -85,3 +84,23 @@ def test_write_parquet_round_trips_rows(tmp_path):
     assert table.num_rows == 2
     assert table.column("solver").to_pylist() == [None, "mosek"]
     assert isinstance(table, pyarrow.Table)
+
+
+@pytest.mark.parametrize("fmt", ["csv", "parquet"])
+@pytest.mark.parametrize("parameters,stat_column", [({"value": 2}, "stats.value"), ({"value": 2, "stats.value": 3}, "stats.stats.value")])
+def test_export_saved_asv_track_with_value_parameter(tmp_path, fmt, parameters, stat_column):
+    archived = _run(solver=parameters).to_dict()
+    measurement = archived["measurements"][0]
+    measurement.update(nodeid="suite.track_score", options={"type": "track"}, stats={"median": 4})
+    columns, rows = tabulate([Run.from_dict(archived)])
+    path = tmp_path / f"results.{fmt}"
+    if fmt == "csv":
+        write_csv(path, columns, rows)
+        with path.open(newline="") as stream:
+            row = next(csv.DictReader(stream))
+    else:
+        parquet = pytest.importorskip("pyarrow.parquet")
+        write_parquet(path, columns, rows)
+        row = parquet.read_table(path).to_pylist()[0]
+    assert {key: int(row[key]) for key in parameters} == parameters
+    assert int(row[stat_column]) == 4
