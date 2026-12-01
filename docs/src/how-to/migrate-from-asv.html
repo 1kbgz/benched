@@ -22,7 +22,7 @@
     <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../_static/copybutton.js?v=f281be69"></script>
-    <script type="module" src="../../../_static/benched/benched.js?v=97c6c768"></script>
+    <script type="module" src="../../../_static/benched/benched.js?v=1c8dcb8a"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script data-searchlite-index="searchlite-index.json" defer="defer" src="../../../_static/searchlite.js?v=a5320898"></script>
     <script defer="defer" src="../../../_static/fuma.js?v=9c325f6c"></script>
@@ -147,6 +147,18 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#verify-the-result">Verify the result</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#convert-a-benchmark-class-to-pytest">Convert a benchmark class to pytest</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#join-tracked-values-to-imported-history">Join tracked values to imported history</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-results-from-several-machines">Publish results from several machines</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#gate-a-pull-request-with-paired-benchx-measurements">Gate a pull request with paired BenchX measurements</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -221,6 +233,148 @@ expected machines, revisions, subject versions, parameter axes, and benchmark va
 ASV samples and available v2 statistics are preserved; unavailable parameterized
 results remain explicit null measurements.</p>
 </section>
+<section id="convert-a-benchmark-class-to-pytest">
+<h2>Convert a benchmark class to pytest<a class="headerlink" href="#convert-a-benchmark-class-to-pytest" title="Link to this heading">¶</a></h2>
+<p>Replace ASV’s <code class="docutils literal notranslate"><span class="pre">params</span></code> and <code class="docutils literal notranslate"><span class="pre">param_names</span></code> with one <code class="docutils literal notranslate"><span class="pre">pytest.mark.parametrize</span></code> per
+axis. Keep the parameter names and values used in the saved history. A
+session-scoped fixture can prepare the shared input that <code class="docutils literal notranslate"><span class="pre">setup_cache</span></code> used to
+return. For ASV benchmarks with <code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">=</span> <span class="pre">1</span></code> and mutable inputs, use
+<code class="docutils literal notranslate"><span class="pre">benchmark.pedantic</span></code> with <code class="docutils literal notranslate"><span class="pre">iterations=1</span></code>. Its setup function supplies fresh
+arguments before each round, outside the timed call.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># benchmarks/test_sort.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"session"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">source</span><span class="p">():</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"size"</span><span class="p">,</span> <span class="p">[</span><span class="mi">64</span><span class="p">,</span> <span class="mi">1024</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">test_sort</span><span class="p">(</span><span class="n">benchmark</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">():</span>
+        <span class="k">return</span> <span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">source</span><span class="p">[:</span><span class="n">size</span><span class="p">]),),</span> <span class="p">{}</span>
+
+    <span class="n">benchmark</span><span class="o">.</span><span class="n">pedantic</span><span class="p">(</span><span class="nb">list</span><span class="o">.</span><span class="n">sort</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">rounds</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">benchmark</span><span class="o">.</span><span class="n">extra_info</span><span class="p">[</span><span class="s2">"items"</span><span class="p">]</span> <span class="o">=</span> <span class="n">size</span>
+</pre></div>
+</div>
+<p>Use pytest-benchmark’s <code class="docutils literal notranslate"><span class="pre">rounds</span></code> for the timed repetitions specified by ASV’s
+<code class="docutils literal notranslate"><span class="pre">repeat</span></code>. ASV normally runs each benchmark in its own process and can also use
+<code class="docutils literal notranslate"><span class="pre">rounds</span></code> to repeat measurements in fresh processes. Run Benched
+multiple times to collect that kind of history. Benched normally runs the selected
+tests in one pytest subprocess. Module globals and session fixtures persist
+between tests, and the recorded peak RSS covers the full subprocess.</p>
+<ul class="simple">
+<li><p>Call <code class="docutils literal notranslate"><span class="pre">pytest.skip(&quot;reason&quot;)</span></code> in a fixture when ASV setup would raise
+<code class="docutils literal notranslate"><span class="pre">SkipNotImplemented</span></code> or <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>.</p></li>
+<li><p>Install <code class="docutils literal notranslate"><span class="pre">pytest-timeout</span></code> and mark a test with <code class="docutils literal notranslate"><span class="pre">&#64;pytest.mark.timeout(60)</span></code> for a
+60-second limit. On systems that support its signal method a timeout can fail
+the test and let pytest continue. The thread method can terminate the entire
+pytest process.</p></li>
+<li><p>Move a fixed <code class="docutils literal notranslate"><span class="pre">matrix.env_nobuild</span></code> setting to <code class="docutils literal notranslate"><span class="pre">[tool.benched.env]</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">OMP_NUM_THREADS</span> <span class="pre">=</span> <span class="pre">&quot;1&quot;</span></code>. Invoke Benched once per desired environment or matrix
+value.</p></li>
+<li><p>On Linux, to pin the pytest process to one allocated CPU, add
+<code class="docutils literal notranslate"><span class="pre">os.sched_setaffinity(0,</span> <span class="pre">{min(os.sched_getaffinity(0))})</span></code> in
+<code class="docutils literal notranslate"><span class="pre">pytest_sessionstart(session)</span></code> in the suite’s <code class="docutils literal notranslate"><span class="pre">conftest.py</span></code> (import <code class="docutils literal notranslate"><span class="pre">os</span></code>).</p></li>
+<li><p>To debug one case in the prepared environment, run
+<code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">--pdb</span> <span class="pre">'benchmarks/test_sort.py::test_sort[64]'</span></code>.</p></li>
+</ul>
+</section>
+<section id="join-tracked-values-to-imported-history">
+<h2>Join tracked values to imported history<a class="headerlink" href="#join-tracked-values-to-imported-history" title="Link to this heading">¶</a></h2>
+<p>Declare the unit for each numeric <code class="docutils literal notranslate"><span class="pre">benchmark.extra_info</span></code> key you want to record.
+The example above writes a separate measurement for <code class="docutils literal notranslate"><span class="pre">items</span></code> alongside wall time
+and peak memory. An absent key produces no measurement. Set an alias for each
+ASV benchmark whose Python name changed:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.benched.tracked_values]</span>
+<span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"items"</span>
+
+<span class="k">[tool.benched.aliases.benchmarks]</span>
+<span class="s2">"suite.Sort.time_sort"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"benchmarks/test_sort.py::test_sort"</span>
+<span class="s2">"suite.Sort.track_items"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"benchmarks/test_sort.py::test_sort:track:items"</span>
+</pre></div>
+</div>
+<p>Use the same units on both sides. Benched applies aliases when reading history.
+A case with <code class="docutils literal notranslate"><span class="pre">size=64</span></code> joins on
+<code class="docutils literal notranslate"><span class="pre">benchmarks/test_sort.py::test_sort:track:items|size=64</span></code>. For keys containing
+spaces or punctuation, copy the encoded ID from <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">show</span> <span class="pre">latest</span></code>.
+Use <code class="docutils literal notranslate"><span class="pre">--metric</span> <span class="pre">value</span></code> for tracked scalars. An increase counts as a regression in
+<code class="docutils literal notranslate"><span class="pre">--fail-if</span></code>, so record a miss rate if you want a gate on worsening cache performance.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>run<span class="w"> </span>benchmarks/test_sort.py
+benched<span class="w"> </span>report<span class="w"> </span>--metric<span class="w"> </span>value<span class="w"> </span>--benchmark<span class="w"> </span><span class="s1">'*:track:items*'</span><span class="w"> </span>--format<span class="w"> </span>html
+benched<span class="w"> </span>compare<span class="w"> </span>previous<span class="w"> </span>latest<span class="w"> </span>--benchmark<span class="w"> </span><span class="s1">'*:track:items*'</span><span class="w"> </span>--fail-if<span class="w"> </span><span class="s1">'value:5%'</span>
+</pre></div>
+</div>
+<p>To embed the tracked series on a Sphinx page, set the metric and filter in the
+directive. Adjust the results path relative to the page.</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched</span><span class="p">::</span> ../.benched/results
+   <span class="nc">:metric:</span> value
+   <span class="nc">:benchmark-filter:</span> <span class="ge">*:track:items*</span>
+</pre></div>
+</div>
+<p>For timing variability, use pytest-benchmark’s IQR (the 75th percentile minus the
+25th) from the timing row in <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">export</span></code>. It describes the middle half of
+the observed timings. ASV’s 99% confidence interval estimates uncertainty in the
+timing statistic. Imported v2 rows retain available <code class="docutils literal notranslate"><span class="pre">ci99_low</span></code> and <code class="docutils literal notranslate"><span class="pre">ci99_high</span></code>
+columns.</p>
+</section>
+<section id="publish-results-from-several-machines">
+<h2>Publish results from several machines<a class="headerlink" href="#publish-results-from-several-machines" title="Link to this heading">¶</a></h2>
+<p>Give each runner a stable machine ID. Record hardware descriptions in its project
+configuration, or override individual labels on the command line:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.benched.machine.labels]</span>
+<span class="n">gpu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"A100 80GB"</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>run<span class="w"> </span>--results-dir<span class="w"> </span>benchmark-results<span class="w"> </span>--machine<span class="w"> </span>gpu-runner<span class="w"> </span>--machine-label<span class="w"> </span><span class="s1">'gpu=H100 80GB'</span><span class="w"> </span>benchmarks/
+benched<span class="w"> </span>report<span class="w"> </span>--latest-per-benchmark<span class="w"> </span>--results-dir<span class="w"> </span>benchmark-results<span class="w"> </span>--format<span class="w"> </span>html
+</pre></div>
+</div>
+<p>Point all jobs at the same results directory (or collect their JSON there before
+reporting). For disjoint weekly CPU and on-demand GPU suites,
+<code class="docutils literal notranslate"><span class="pre">--latest-per-benchmark</span></code> selects the most recent successful measurement of each
+benchmark ID. If two machines ran the same case, that selection keeps the newer
+measurement. Omit it to plot both machines’ histories. Machine labels appear in
+the trend’s recent-values table and in export columns such as <code class="docutils literal notranslate"><span class="pre">machine_label.gpu</span></code>.</p>
+<p>To replace code that traversed ASV result arrays, read canonical runs and pass
+them to <code class="docutils literal notranslate"><span class="pre">tabulate</span></code>. Each row contains the run ID, benchmark ID, parameters, unit
+and available statistics. The CLI export also applies project aliases:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">benched.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">tabulate</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">benched.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_runs</span>
+
+<span class="n">runs</span> <span class="o">=</span> <span class="p">[</span><span class="n">stored</span><span class="o">.</span><span class="n">run</span> <span class="k">for</span> <span class="n">stored</span> <span class="ow">in</span> <span class="n">read_runs</span><span class="p">(</span><span class="s2">"benchmark-results"</span><span class="p">)]</span>
+<span class="n">columns</span><span class="p">,</span> <span class="n">rows</span> <span class="o">=</span> <span class="n">tabulate</span><span class="p">(</span><span class="n">runs</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"benchmark_id"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"unit"</span><span class="p">])</span>
+</pre></div>
+</div>
+</section>
+<section id="gate-a-pull-request-with-paired-benchx-measurements">
+<h2>Gate a pull request with paired BenchX measurements<a class="headerlink" href="#gate-a-pull-request-with-paired-benchx-measurements" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">compare</span></code> to compare saved runs. For a paired A/B check, prepare
+checkouts of the PR base and head on the same runner, with the same dependencies
+and a BenchX-compatible suite in both revisions. For example, with BenchX and
+pyperf installed, run the same pyperf benchmark module from each checkout:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bx<span class="w"> </span>compare<span class="w"> </span>../wt-base<span class="w"> </span>../wt-head<span class="w"> </span>--profile<span class="w"> </span>revisions<span class="w"> </span>--adapter<span class="w"> </span>pyperf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--suite<span class="w"> </span>benchmarks.py<span class="w"> </span>--rounds<span class="w"> </span><span class="m">6</span><span class="w"> </span>--no-ingest<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>comparison.json
+</pre></div>
+</div>
+<p>Each round measures both revisions. A successful command writes a comparison
+document even if a workload regressed. In CI, check the command’s exit status
+and then evaluate the recorded verdicts. For example, this gate accepts only a
+complete comparison with at least one workload and a conclusive, non-regressing
+verdict for each one:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'(.failed_invariants | length == 0) and (.missing | length == 0)</span>
+<span class="s1">       and (.units | length &gt; 0)</span>
+<span class="s1">       and all(.units[]; .verdict == "improved" or .verdict == "no-change-detected")'</span><span class="w"> </span>comparison.json
+</pre></div>
+</div>
+<p>Keep the JSON with the CI artifacts to inspect the paired effects and caveats.
+For a within-run comparison of libraries, see <a class="reference internal" href="embed-benchx-comparison.html"><span class="std std-doc">the BenchX variants example</span></a>.</p>
+</section>
 </section>
 
 
@@ -267,6 +421,18 @@ results remain explicit null measurements.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#verify-the-result">Verify the result</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#convert-a-benchmark-class-to-pytest">Convert a benchmark class to pytest</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#join-tracked-values-to-imported-history">Join tracked values to imported history</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-results-from-several-machines">Publish results from several machines</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#gate-a-pull-request-with-paired-benchx-measurements">Gate a pull request with paired BenchX measurements</a>
   </li>
 </ul>
 

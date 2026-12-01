@@ -22,7 +22,7 @@
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=f281be69"></script>
-    <script type="module" src="_static/benched/benched.js?v=97c6c768"></script>
+    <script type="module" src="_static/benched/benched.js?v=1c8dcb8a"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script data-searchlite-index="searchlite-index.json" defer="defer" src="_static/searchlite.js?v=a5320898"></script>
     <script defer="defer" src="_static/fuma.js?v=9c325f6c"></script>
@@ -306,8 +306,8 @@ runs keep full fidelity and remain visible to every query, report, and export.</
 <code class="docutils literal notranslate"><span class="pre">peak_memory</span></code> measurement in bytes. It is available to reports and <code class="docutils literal notranslate"><span class="pre">--metric</span></code>
 without a benchmark-side sampling fixture. All benchmarks executed in one pytest
 subprocess share that process peak; this measures resident memory, not allocations.</p>
-<p>Available comparison metrics are <code class="docutils literal notranslate"><span class="pre">median</span></code>, <code class="docutils literal notranslate"><span class="pre">mean</span></code>, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">ops</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">peak_memory</span></code>. Percentage and absolute gates fail only when regression exceeds
+<p>Available comparison metrics are <code class="docutils literal notranslate"><span class="pre">median</span></code>, <code class="docutils literal notranslate"><span class="pre">mean</span></code>, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">ops</span></code>, <code class="docutils literal notranslate"><span class="pre">peak_memory</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">value</span></code> for <a class="reference internal" href="docs/src/how-to/migrate-from-asv.html"><span class="std std-doc">tracked measurements</span></a>. Percentage and absolute gates fail only when regression exceeds
 threshold; equality is allowed.
 Comparison exit codes are <code class="docutils literal notranslate"><span class="pre">0</span></code> for success, <code class="docutils literal notranslate"><span class="pre">1</span></code> for gated regression, <code class="docutils literal notranslate"><span class="pre">2</span></code> for query or
 usage errors, <code class="docutils literal notranslate"><span class="pre">3</span></code> for incompatible data, and <code class="docutils literal notranslate"><span class="pre">4</span></code> for an explicitly selected failed
