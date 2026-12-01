@@ -8,7 +8,7 @@ from .identity import machines_match
 from .model import MachineInfo, Measurement, Run
 from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
 
-SUPPORTED_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory")
+SUPPORTED_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory", "value")
 
 ComparisonStatus = Literal["improved", "regressed", "unchanged", "added", "removed", "incompatible"]
 
@@ -87,6 +87,12 @@ def _context_mismatches(base: Run, head: Run) -> tuple[str, ...]:
     return tuple(mismatches)
 
 
+def _matches_metric(measurement: Measurement, metric: str) -> bool:
+    if metric == "value":
+        return "value" in measurement.stats
+    return "value" not in measurement.stats or metric in measurement.stats
+
+
 def _metric(measurement: Measurement, metric: str) -> float | None:
     value = measurement.stats.get(metric)
     if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
@@ -126,7 +132,7 @@ def _difference(benchmark_id: str, base: Measurement | None, head: Measurement |
 
     delta = head_value - base_value
     ratio = head_value / base_value if base_value != 0 else None
-    percent = delta / base_value * 100 if base_value != 0 else None
+    percent = delta / abs(base_value) * 100 if base_value != 0 else None
     if head_value == base_value:
         status: ComparisonStatus = "unchanged"
     elif metric == "ops":
@@ -154,8 +160,8 @@ def compare_runs(
         raise CompatibilityError("incompatible runs: " + "; ".join(mismatches))
 
     active_filters = filters or RunFilters()
-    base_measurements = {measurement.benchmark_id: measurement for measurement in filter_measurements(base, active_filters)}
-    head_measurements = {measurement.benchmark_id: measurement for measurement in filter_measurements(head, active_filters)}
+    base_measurements = {m.benchmark_id: m for m in filter_measurements(base, active_filters) if _matches_metric(m, metric)}
+    head_measurements = {m.benchmark_id: m for m in filter_measurements(head, active_filters) if _matches_metric(m, metric)}
     if not base_measurements and not head_measurements:
         raise CompareError("no measurements match the current filters")
     differences = tuple(
@@ -196,7 +202,7 @@ def compare_baseline(
     memory_ids = {measurement.benchmark_id for measurement in run.measurements if measurement.benchmark_id.endswith(PEAK_MEMORY_SUFFIX)}
     skip_ids = {name.removesuffix(PEAK_MEMORY_SUFFIX) for name in memory_ids} if metric == "peak_memory" else memory_ids
     for measurement in filter_measurements(run, filters or RunFilters()):
-        if measurement.benchmark_id in skip_ids or key not in measurement.parameters:
+        if measurement.benchmark_id in skip_ids or key not in measurement.parameters or not _matches_metric(measurement, metric):
             continue
         pair = _pair_id(measurement, key)
         if measurement.parameters[key] == value:

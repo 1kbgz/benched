@@ -203,7 +203,7 @@ def _parameter(value: Any) -> Any:
 
 def _row(document: dict[str, Any], name: str, raw: Any, version: int) -> dict[str, Any]:
     if version == 1:
-        return {"result": raw}
+        return raw if isinstance(raw, dict) and "result" in raw else {"result": raw}
     columns = document.get("result_columns")
     if not isinstance(columns, list) or not all(isinstance(column, str) for column in columns):
         raise AsvImportError("ASV v2 result_columns must be an array of strings")
@@ -291,6 +291,9 @@ def _measurements(document: dict[str, Any], benchmarks: dict[str, Any], version:
             samples = _samples(row.get("samples"), index, len(combinations))
             parameter_id = ",".join(f"{key}={value}" for key, value in parameters.items()) or None
             options = {key: value for key, value in metadata.items() if key not in {"code", "name", "param_names", "params", "unit", "version"}}
+            stats = _stats(values[index], unit, samples, row, index, len(combinations))
+            if metadata.get("type") == "track" or name.rsplit(".", 1)[-1].startswith("track_"):
+                stats["value"] = values[index]
             measurements.append(
                 Measurement(
                     benchmark_id=encode_benchmark_id(name, parameters),
@@ -305,7 +308,7 @@ def _measurements(document: dict[str, Any], benchmarks: dict[str, Any], version:
                         "asv_benchmark_version": row.get("version") or metadata.get("version"),
                         "asv_duration": _item(row.get("duration"), index, len(combinations)),
                     },
-                    stats=_stats(values[index], unit, samples, row, index, len(combinations)),
+                    stats=stats,
                     samples=samples,
                 )
             )

@@ -55,6 +55,13 @@ def test_peak_memory_is_lower_is_better_and_gateable():
     assert regression_gate(result, parse_threshold("peak_memory:20")) is True
 
 
+def test_gates_tracked_values_with_a_negative_baseline():
+    result = compare_runs(_run("base", -10, metric="value"), _run("head", -8, metric="value"), metric="value")
+
+    assert result.differences[0].percent == 20
+    assert regression_gate(result, parse_threshold("value:10%"))
+
+
 def test_marks_added_removed_and_unavailable_measurements():
     base = _run("base", 10.0)
     original = base.measurements[0]

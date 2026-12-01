@@ -12,7 +12,14 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 
-type Metric = "median" | "mean" | "min" | "max" | "ops" | "peak_memory";
+type Metric =
+  | "median"
+  | "mean"
+  | "min"
+  | "max"
+  | "ops"
+  | "peak_memory"
+  | "value";
 type Theme = "light" | "dark";
 type View = "overview" | "trend" | "comparison";
 type XAxis = "version" | "time";
@@ -32,7 +39,11 @@ interface ReportRun {
   status: string;
   suite: { name?: string; revision?: string | null };
   subject: { name?: string; version?: string | null; revision?: string | null };
-  machine: { id?: string; metadata?: Record<string, unknown> };
+  machine: {
+    id?: string;
+    labels?: Record<string, string>;
+    metadata?: Record<string, unknown>;
+  };
   environment: { python_version?: string };
 }
 
@@ -79,6 +90,7 @@ const METRICS: Metric[] = [
   "max",
   "ops",
   "peak_memory",
+  "value",
 ];
 const VIEWS: View[] = ["overview", "trend", "comparison"];
 const CONTROLS: Control[] = [
@@ -1144,7 +1156,12 @@ export class BenchedReport extends HTMLElement {
       .map(({ group, point, run }) => [
         run?.started_at ?? point.run_id,
         run?.subject.version ?? "—",
-        group.machine,
+        [
+          group.machine,
+          ...Object.entries(run?.machine.labels ?? {}).map(
+            ([key, value]) => `${key}=${value}`,
+          ),
+        ].join(" · "),
         run?.environment.python_version ?? group.python,
         memoryLabel(group.memory),
         formatValue(point.metrics[this.metric]),

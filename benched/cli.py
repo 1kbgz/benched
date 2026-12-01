@@ -111,6 +111,7 @@ def _run(arguments: list[str]) -> int:
     parser.add_argument("--suite-revision")
     parser.add_argument("--subject-version")
     parser.add_argument("--subject-revision")
+    parser.add_argument("--machine-label", metavar="KEY=VALUE", action="append", default=[])
     parser.add_argument("--subject-label", action="append", default=[])
     parser.add_argument("--machine")
     options, remaining = parser.parse_known_args(arguments)
@@ -124,6 +125,7 @@ def _run(arguments: list[str]) -> int:
         suite_revision=options.suite_revision,
         subject_version=options.subject_version,
         subject_revision=options.subject_revision,
+        machine_labels=_labels(options.machine_label),
         subject_labels=_labels(options.subject_label),
         machine_id=options.machine,
     )
@@ -447,6 +449,7 @@ def _import_pytest(arguments: list[str]) -> int:
         identities,
         storage_options=config.storage_options,
         save_samples=options.save_samples,
+        tracked_values=config.tracked_values,
         dry_run=options.dry_run,
     )
     action = "would import" if options.dry_run else "imported"

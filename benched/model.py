@@ -159,6 +159,13 @@ class Measurement:
     @classmethod
     def from_dict(cls, value: Any) -> Measurement:
         data = _mapping(value, "measurement")
+        options = dict(_mapping(data.get("options", {}), "measurement.options"))
+        stats = dict(_mapping(data.get("stats", {}), "measurement.stats"))
+        nodeid = _string(data.get("nodeid"), "measurement.nodeid")
+        extra_info = dict(_mapping(data.get("extra_info", {}), "measurement.extra_info"))
+        legacy_track = "asv_benchmark_version" in extra_info and nodeid.rsplit(".", 1)[-1].startswith("track_")
+        if "median" in stats and (options.get("type") == "track" or legacy_track):
+            stats.setdefault("value", stats["median"])
         raw_samples = data.get("samples")
         if raw_samples is not None:
             if not isinstance(raw_samples, list) or not all(isinstance(item, (int, float)) and not isinstance(item, bool) for item in raw_samples):
@@ -168,15 +175,15 @@ class Measurement:
             samples = None
         return cls(
             benchmark_id=_string(data.get("benchmark_id"), "measurement.benchmark_id"),
-            nodeid=_string(data.get("nodeid"), "measurement.nodeid"),
+            nodeid=nodeid,
             name=_string(data.get("name"), "measurement.name"),
             group=_optional_string(data.get("group"), "measurement.group"),
             parameter_id=_optional_string(data.get("parameter_id"), "measurement.parameter_id"),
             parameters=dict(_mapping(data.get("parameters", {}), "measurement.parameters")),
             unit=_string(data.get("unit"), "measurement.unit"),
-            options=dict(_mapping(data.get("options", {}), "measurement.options")),
-            extra_info=dict(_mapping(data.get("extra_info", {}), "measurement.extra_info")),
-            stats=dict(_mapping(data.get("stats", {}), "measurement.stats")),
+            options=options,
+            extra_info=extra_info,
+            stats=stats,
             samples=samples,
         )
 

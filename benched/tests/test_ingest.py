@@ -93,3 +93,11 @@ def test_benchmark_id_uses_named_values_not_parameter_order():
     source["benchmarks"][0]["params"] = {"left": 1, "right": 3}
     different = normalize_pytest_benchmark(source, **_context())
     assert first.measurements[0].benchmark_id != different.measurements[0].benchmark_id
+
+
+@pytest.mark.parametrize("invalid", [True, "5", float("nan"), float("inf")])
+def test_rejects_invalid_declared_tracked_value(invalid):
+    source = json.loads((FIXTURES / "pytest-benchmark-v5.json").read_bytes())
+    source["benchmarks"][0]["extra_info"]["iterations"] = invalid
+    with pytest.raises(IngestError, match="iterations.*finite number"):
+        normalize_pytest_benchmark(source, tracked_values={"iterations": "steps"}, **_context())

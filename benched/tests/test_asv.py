@@ -5,6 +5,7 @@ import pytest
 
 from benched.asv import AsvIdentityOptions, AsvImportError, convert_asv_result, import_asv_results, infer_asv_identities, load_asv_config
 from benched.cli import main
+from benched.model import Run
 from benched.storage import read_runs
 
 
@@ -194,7 +195,12 @@ def test_preserves_legacy_scalar_that_predates_parameter_grid(tmp_path):
 
     assert len(run.measurements) == 1
     assert run.measurements[0].parameters == {}
-    assert run.measurements[0].stats["median"] == 42
+    assert run.measurements[0].stats["value"] == 42
+    archived = run.to_dict()
+    measurement = archived["measurements"][0]
+    del measurement["stats"]["value"]
+    del measurement["options"]["type"]
+    assert Run.from_dict(archived).measurements[0].stats["value"] == 42
     assert "predates its parameter grid" in run.provenance.warnings[0]
 
 

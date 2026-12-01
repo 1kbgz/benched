@@ -165,8 +165,8 @@ Each `benched run` records the pytest subprocess's peak resident set size as a
 without a benchmark-side sampling fixture. All benchmarks executed in one pytest
 subprocess share that process peak; this measures resident memory, not allocations.
 
-Available comparison metrics are `median`, `mean`, `min`, `max`, `ops`, and
-`peak_memory`. Percentage and absolute gates fail only when regression exceeds
+Available comparison metrics are `median`, `mean`, `min`, `max`, `ops`, `peak_memory`,
+and `value` for [tracked measurements](docs/src/how-to/migrate-from-asv.md). Percentage and absolute gates fail only when regression exceeds
 threshold; equality is allowed.
 Comparison exit codes are `0` for success, `1` for gated regression, `2` for query or
 usage errors, `3` for incompatible data, and `4` for an explicitly selected failed

@@ -99,6 +99,7 @@ def run_benchmarks(
     subject_revision: str | None = None,
     subject_labels: dict[str, str] | None = None,
     machine_id: str | None = None,
+    machine_labels: dict[str, str] | None = None,
     plugin_manager: pluggy.PluginManager | None = None,
 ) -> RunResult:
     manager = plugin_manager or create_plugin_manager()
@@ -109,7 +110,7 @@ def run_benchmarks(
         subject_revision=subject_revision,
         subject_labels=subject_labels,
     )
-    machine = resolve_machine(machine_id)
+    machine = resolve_machine(machine_id, labels=config.machine_labels | (machine_labels or {}))
     environment = resolve_environment()
     started_at = _now()
     with tempfile.TemporaryDirectory(prefix="benched-") as temporary_directory:
@@ -152,6 +153,7 @@ def run_benchmarks(
                     machine=machine,
                     environment=environment,
                     save_samples=save_samples,
+                    tracked_values=config.tracked_values,
                 )
             benchmark_context.run = run
         except (OSError, json.JSONDecodeError, IngestError) as error:

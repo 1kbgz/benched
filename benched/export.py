@@ -36,19 +36,21 @@ def tabulate(runs: Sequence[Run], *, filters: RunFilters | None = None) -> tuple
     active = filters or RunFilters()
     parameter_names: set[str] = set()
     stat_names: set[str] = set()
+    label_columns: set[str] = set()
     selected: list[tuple[Run, Measurement]] = []
     for run in runs:
         for measurement in filter_measurements(run, active):
+            label_columns.update(f"machine_label.{key}" for key in run.machine.labels)
             parameter_names.update(measurement.parameters)
             stat_names.update(measurement.stats)
             selected.append((run, measurement))
     if not selected:
         raise ExportError("no measurements match the current filters")
-    collisions = sorted((parameter_names | stat_names) & set(FIXED_COLUMNS) | (parameter_names & stat_names))
+    collisions = sorted((parameter_names | stat_names) & (set(FIXED_COLUMNS) | label_columns) | (parameter_names & stat_names))
     if collisions:
         raise ExportError(f"column names collide: {', '.join(collisions)}")
 
-    columns = (*FIXED_COLUMNS, *sorted(parameter_names), *sorted(stat_names))
+    columns = (*FIXED_COLUMNS, *sorted(label_columns), *sorted(parameter_names), *sorted(stat_names))
     rows: list[dict[str, Any]] = []
     for run, measurement in selected:
         row: dict[str, Any] = dict.fromkeys(columns)
@@ -69,6 +71,7 @@ def tabulate(runs: Sequence[Run], *, filters: RunFilters | None = None) -> tuple
             parameter_id=measurement.parameter_id,
             unit=measurement.unit,
         )
+        row.update({f"machine_label.{key}": value for key, value in run.machine.labels.items()})
         row.update(measurement.parameters)
         row.update(measurement.stats)
         rows.append(row)

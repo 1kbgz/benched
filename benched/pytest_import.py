@@ -87,6 +87,7 @@ def convert_pytest_benchmark(
     identities: PytestImportOptions,
     *,
     save_samples: bool = False,
+    tracked_values: dict[str, str] | None = None,
 ) -> Run:
     source_path = Path(source).resolve()
     try:
@@ -101,7 +102,10 @@ def convert_pytest_benchmark(
     commit_info = _mapping(data.get("commit_info") or {}, f"pytest-benchmark commit_info in {source_path}")
     timestamp = _timestamp(data.get("datetime"), source_path)
     checksum = hashlib.sha256(payload).hexdigest()
-    run_id = f"pytest-{_fingerprint({'checksum': checksum, 'identities': asdict(identities)})[:24]}"
+    source_identity = {"checksum": checksum, "identities": asdict(identities)}
+    if tracked_values:
+        source_identity["tracked_values"] = tracked_values
+    run_id = f"pytest-{_fingerprint(source_identity)[:24]}"
 
     suite_revision = commit_info.get("id")
     suite_revision = suite_revision if isinstance(suite_revision, str) and suite_revision else None
@@ -169,6 +173,7 @@ def convert_pytest_benchmark(
             environment=environment,
             save_samples=save_samples,
             run_id=run_id,
+            tracked_values=tracked_values,
         )
     except IngestError as error:
         raise PytestImportError(f"invalid pytest-benchmark document {source_path}: {error}") from error
@@ -190,6 +195,7 @@ def import_pytest_benchmarks(
     *,
     storage_options: dict[str, Any] | None = None,
     save_samples: bool = False,
+    tracked_values: dict[str, str] | None = None,
     dry_run: bool = False,
 ) -> PytestImportSummary:
     existing = {stored.run.run_id for stored in read_runs(destination, storage_options=storage_options)}
@@ -197,7 +203,7 @@ def import_pytest_benchmarks(
     locations: list[str] = []
     skipped = 0
     for path in _files(sources):
-        run = convert_pytest_benchmark(path, identities, save_samples=save_samples)
+        run = convert_pytest_benchmark(path, identities, save_samples=save_samples, tracked_values=tracked_values)
         converted.append(run)
         if run.run_id in existing:
             skipped += 1
