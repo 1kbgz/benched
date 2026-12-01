@@ -82,6 +82,8 @@ def baseline_table(report: Report) -> BaselineTable:
         rows.append(row)
     run = report.runs[0]
     notes = []
+    if labels := run["machine"].get("labels"):
+        notes.append(f"Machine {run['machine']['id']}: " + ", ".join(f"{key}={value}" for key, value in sorted(labels.items())))
     if packages := run["environment"].get("packages"):
         notes.append("Packages: " + ", ".join(f"{name} {version}" for name, version in sorted(packages.items())))
     if revision := run["suite"].get("revision"):

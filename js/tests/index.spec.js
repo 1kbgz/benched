@@ -306,6 +306,35 @@ test.describe("Benched report", () => {
     await expect(report.locator("thead")).toContainText("ops");
   });
 
+  test("plots tracked values with per-run hardware labels", async ({
+    page,
+  }) => {
+    const data = largeReport(2, 1);
+    const benchmark = data.benchmarks[0];
+    benchmark.unit = "steps";
+    benchmark.series.forEach((point, index) => {
+      point.metrics = { value: 12 + index };
+    });
+    data.runs[0].machine.labels = { gpu: "A100" };
+    data.runs[1].machine.labels = { gpu: "H100" };
+    await page.route("**/report.json", (route) =>
+      route.fulfill({ json: data }),
+    );
+    await page.goto("/");
+    const report = page.locator("benched-report");
+    await select(page, ".benched-view-select", "trend");
+    await select(page, ".benched-metric-select", "value");
+    await select(page, ".benched-benchmark-select", "benchmark-0");
+    const rows = report.locator(".benched-exact-values tbody tr");
+    await expect(rows).toHaveCount(2);
+    await expect(
+      rows.filter({ hasText: "gpu=A100" }).locator("td").last(),
+    ).toHaveText("12");
+    await expect(
+      rows.filter({ hasText: "gpu=H100" }).locator("td").last(),
+    ).toHaveText("13");
+  });
+
   test("applies hidden preselected controls", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => {

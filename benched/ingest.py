@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import replace
+from math import isfinite
 from typing import Any
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
@@ -28,11 +30,6 @@ def _string(value: Any, field_name: str) -> str:
     return value
 
 
-def _benchmark_id(nodeid: str, parameters: Mapping[str, Any]) -> str:
-    base = nodeid.rsplit("[", 1)[0] if parameters and nodeid.endswith("]") else nodeid
-    return encode_benchmark_id(base, parameters)
-
-
 def normalize_pytest_benchmark(
     value: Any,
     *,
@@ -45,6 +42,7 @@ def normalize_pytest_benchmark(
     environment: EnvironmentInfo,
     save_samples: bool = False,
     run_id: str | None = None,
+    tracked_values: Mapping[str, str] | None = None,
 ) -> Run:
     data = _mapping(value, "pytest-benchmark document")
     source_version = _string(data.get("version"), "pytest-benchmark version")
@@ -80,7 +78,8 @@ def normalize_pytest_benchmark(
         parameter_id = benchmark.get("param")
         if parameter_id is not None and not isinstance(parameter_id, str):
             parameter_id = str(parameter_id)
-        benchmark_id = _benchmark_id(nodeid, parameters)
+        base = nodeid.rsplit("[", 1)[0] if parameters and nodeid.endswith("]") else nodeid
+        benchmark_id = encode_benchmark_id(base, parameters)
         options = dict(_mapping(benchmark.get("options") or {}, f"benchmarks[{index}].options"))
         extra_info = dict(_mapping(benchmark.get("extra_info") or {}, f"benchmarks[{index}].extra_info"))
         peak_memory = extra_info.pop("peak_memory_bytes", None)
@@ -97,6 +96,23 @@ def normalize_pytest_benchmark(
             samples=tuple(float(item) for item in raw_samples) if save_samples and raw_samples is not None else None,
         )
         measurements.append(timing)
+        for key, unit in (tracked_values or {}).items():
+            if key not in extra_info:
+                continue
+            tracked = extra_info[key]
+            if isinstance(tracked, bool) or not isinstance(tracked, (int, float)) or not isfinite(tracked):
+                raise IngestError(f"{nodeid}: tracked value {key!r} must be a finite number")
+            measurements.append(
+                replace(
+                    timing,
+                    benchmark_id=encode_benchmark_id(f"{base}:track:{quote(key, safe='')}", parameters),
+                    name=f"{name} {key}",
+                    unit=unit,
+                    stats={"value": tracked},
+                    samples=None,
+                    extra_info={},
+                )
+            )
         if isinstance(peak_memory, (int, float)) and not isinstance(peak_memory, bool) and peak_memory >= 0:
             measurements.append(
                 Measurement(

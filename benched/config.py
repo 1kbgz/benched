@@ -12,7 +12,7 @@ class ConfigError(ValueError):
     """Raised when Benched configuration is malformed."""
 
 
-_PRESET_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory")
+_PRESET_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory", "value")
 _PRESET_VIEWS = ("overview", "trend", "comparison")
 
 
@@ -52,6 +52,8 @@ class Config:
     aliases: AliasesConfig = field(default_factory=AliasesConfig)
     reports: dict[str, ReportPreset] = field(default_factory=dict)
     packages: tuple[str, ...] = ()
+    machine_labels: dict[str, str] = field(default_factory=dict)
+    tracked_values: dict[str, str] = field(default_factory=dict)
 
 
 def _find_pyproject(start: Path) -> Path | None:
@@ -238,6 +240,8 @@ def load_config(
         suite=_identity(config.get("suite"), "tool.benched.suite"),
         subject=_identity(config.get("subject"), "tool.benched.subject"),
         packages=tuple(packages),
+        machine_labels=_alias_table(_table(config.get("machine"), "tool.benched.machine").get("labels"), "tool.benched.machine.labels"),
+        tracked_values=_alias_table(config.get("tracked_values"), "tool.benched.tracked_values"),
         env=_subprocess_environment(config.get("env")),
         aliases=_aliases(config.get("aliases")),
         reports={name: _report_preset(name, table) for name, table in _table(config.get("reports"), "tool.benched.reports").items()},
