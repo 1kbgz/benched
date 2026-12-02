@@ -190,6 +190,10 @@ files cover several subject releases, import each release’s files in a separat
 command with its matching identity.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">--machine</span> <span class="pre">NAME</span></code> only when the saved <code class="docutils literal notranslate"><span class="pre">machine_info.node</span></code> is missing or needs a
 stable replacement.</p>
+<p>For function-valued parameters, give each pytest case a stable label with
+<code class="docutils literal notranslate"><span class="pre">pytest.mark.parametrize(...,</span> <span class="pre">ids=...)</span></code>. Benched uses the function name and the
+pytest case label to match measurements across processes. Existing Benched
+history with a recorded case label gets the same IDs when read.</p>
 </section>
 <section id="choose-whether-to-keep-samples">
 <h2>Choose whether to keep samples<a class="headerlink" href="#choose-whether-to-keep-samples" title="Link to this heading">¶</a></h2>
