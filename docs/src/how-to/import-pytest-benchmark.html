@@ -193,7 +193,11 @@ stable replacement.</p>
 <p>For function-valued parameters, give each pytest case a stable label with
 <code class="docutils literal notranslate"><span class="pre">pytest.mark.parametrize(...,</span> <span class="pre">ids=...)</span></code>. Benched uses the function name and the
 pytest case label to match measurements across processes. Existing Benched
-history with a recorded case label gets the same IDs when read.</p>
+history with a recorded case label gets the same IDs when read. Use the function
+name shown in the report with <code class="docutils literal notranslate"><span class="pre">--parameter</span></code> or <code class="docutils literal notranslate"><span class="pre">--baseline</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">compare</span> <span class="pre">latest</span> <span class="pre">--baseline</span> <span class="pre">operation=parse</span></code>. If two different functions
+match the baseline name for the same workload, use the exact parameter value
+from <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">show</span> <span class="pre">latest</span></code>.</p>
 </section>
 <section id="choose-whether-to-keep-samples">
 <h2>Choose whether to keep samples<a class="headerlink" href="#choose-whether-to-keep-samples" title="Link to this heading">¶</a></h2>
