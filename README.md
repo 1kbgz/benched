@@ -199,6 +199,11 @@ case. Package versions, suite revision, and missing-pair warnings appear below
 the table when available. The accompanying `data/report.json` includes the
 unrounded values and ratios in `baseline.differences`.
 
+Use `--baseline-history implementation=pandas` to chart the same comparison
+across saved runs. Each ratio uses a baseline from its own run. The
+[report examples](docs/src/overview.md) show project history, a single-run
+comparison, and a comparison across four pandas and Polars version pairs.
+
 Use a run ID to pin the comparison. Omitting the selector uses the latest
 successful run. The default metric is `median`; select another with `--metric`.
 

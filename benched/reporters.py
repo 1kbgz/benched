@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from html import escape
 from importlib import metadata, resources
 from pathlib import Path
-from typing import Protocol, TextIO
+from typing import Any, Protocol, TextIO
 
 from .benchx import VariantComparison
 from .compare import Difference
@@ -46,6 +46,7 @@ class BaselineTable:
     headers: list[str]
     rows: list[list[str]]
     notes: list[str]
+    chart: str = ""
 
 
 def difference_values(difference: Difference) -> tuple[str, str, str, str]:
@@ -63,6 +64,46 @@ def comparison_values(base: float | None, head: float | None, unit: str, ratio: 
     ]
 
 
+def _version_label(run: dict[str, Any], *, subject_changed: bool) -> str:
+    versions = [f"{name} {version}" for name, version in sorted(run["environment"].get("packages", {}).items())]
+    subject = run["subject"]
+    if not versions or subject_changed or subject != run["suite"]:
+        identity = " ".join(filter(None, (subject["name"], subject.get("version"), (subject.get("revision") or "")[:12])))
+        versions.append(identity)
+    return ", ".join(versions)
+
+
+def _ratio_chart(expression: str, metric: str, series: dict[str, list[tuple[str, float | None]]]) -> str:
+    ratios = [ratio for points in series.values() for _, ratio in points if ratio is not None]
+    if not ratios:
+        return ""
+    # Leave room beyond the largest value so the equality marker stays visible.
+    minimum = min(0, min(ratios))
+    scale = 95 / (max(1, max(ratios)) - minimum)
+    equality = (1 - minimum) * scale
+    parts = [
+        '<figure class="benched-ratio-chart"><figcaption>',
+        f"Contender / {escape(expression)} ({escape(metric)}). The vertical mark is 1×.</figcaption><dl>",
+    ]
+    for name, points in series.items():
+        parts.append(f"<dt>{escape(name)}</dt>")
+        for label, ratio in points:
+            parts.append(
+                '<dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center">'
+                f'<span style="overflow-wrap:anywhere">{escape(label)}</span>'
+            )
+            if ratio is None:
+                parts.append("<span></span><span>—</span>")
+            else:
+                parts.append(
+                    '<svg aria-hidden="true" width="100%" height="14">'
+                    f'<rect x="{(min(ratio, 0) - minimum) * scale:.5g}%" y="3" height="8" width="{abs(ratio) * scale:.5g}%" fill="#4183ae"/>'
+                    f'<line x1="{equality:.5g}%" x2="{equality:.5g}%" y1="0" y2="14" stroke="currentColor"/></svg><span>{ratio:.3g}×</span>'
+                )
+            parts.append("</dd>")
+    return "".join([*parts, "</dl></figure>"])
+
+
 def baseline_table(report: Report) -> BaselineTable:
     baseline = report.baseline
     assert baseline is not None
@@ -76,19 +117,36 @@ def baseline_table(report: Report) -> BaselineTable:
     has_reasons = any(difference["reason"] for difference in differences)
     if has_reasons:
         headers.append("Reason")
+    runs = {run["run_id"]: run for run in report.runs}
+    history = len(runs) > 1
+    subject_changed = any(run["subject"] != report.runs[0]["subject"] for run in report.runs)
+    if history:
+        headers[:0] = ["Run", "Machine", "Versions"]
     rows = []
+    series: dict[str, list[tuple[str, float | None]]] = {}
     for difference, contender in zip(differences, contenders, strict=True):
         workload, suffix = split_benchmark_id(contender["benchmark_id"])
-        unit = "ops/s" if metric == "ops" else contender["unit"]
+        unit = "ops/s" if metric == "ops" else difference.get("unit", contender["unit"])
         row = [
             workload + suffix,
             *(str(contender["parameters"].get(name, "—")) for name in parameters),
             str(contender["parameters"][key]),
             *comparison_values(difference["base"], difference["head"], unit, difference["ratio"]),
         ]
+        run = runs[difference["run_id"]] if history else report.runs[0]
+        versions = _version_label(run, subject_changed=subject_changed)
+        chart_label = versions
+        if history:
+            chart_label = f"{versions} · {run['machine']['id']} · {run['started_at']}"
+            row[:0] = [run["run_id"], run["machine"]["id"], versions]
+        params = ", ".join(f"{name}={value}" for name, value in contender["parameters"].items())
+        series.setdefault(f"{workload}{suffix} ({params})", []).append((chart_label, difference["ratio"]))
         if has_reasons:
             row.append(difference["reason"] or "")
         rows.append(row)
+    chart = _ratio_chart(expression, metric, series)
+    if history:
+        return BaselineTable(f"{len(runs)} runs compared with {expression}", headers, rows, list(report.warnings), chart)
     run = report.runs[0]
     notes = []
     if labels := run["machine"].get("labels"):
@@ -97,7 +155,7 @@ def baseline_table(report: Report) -> BaselineTable:
         notes.append("Packages: " + ", ".join(f"{name} {version}" for name, version in sorted(packages.items())))
     if revision := run["suite"].get("revision"):
         notes.append(f"Suite revision: {revision}" + (" (dirty working tree)" if run["suite"].get("dirty") else ""))
-    return BaselineTable(f"Run {run['run_id']} compared with {expression}", headers, rows, [*notes, *report.warnings])
+    return BaselineTable(f"Run {run['run_id']} compared with {expression}", headers, rows, [*notes, *report.warnings], chart)
 
 
 def benchx_table(report: VariantComparison) -> BaselineTable:
@@ -179,7 +237,7 @@ table {{border-collapse: collapse; font-variant-numeric: tabular-nums}}
 caption {{font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem; text-align: start}}
 td, th {{text-align: start; padding: .4rem .75rem; border-bottom: 1px solid GrayText}}
 </style></head>
-<body><main><table><caption>{escape(table.title)}</caption>
+<body><main>{table.chart}<table><caption>{escape(table.title)}</caption>
 <thead><tr>{headers}</tr></thead><tbody>{rows}</tbody></table>
 {notes}</main></body></html>
 """,

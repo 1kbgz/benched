@@ -8,7 +8,7 @@ from typing import Any, TextIO, TypedDict
 import pluggy
 
 from .benchmark_id import pytest_parameters
-from .compare import SUPPORTED_METRICS, compare_baseline
+from .compare import SUPPORTED_METRICS, CompareError, compare_baseline
 from .config import Config
 from .hooks import ReportHookContext, call_hook, create_plugin_manager
 from .model import Identity, Measurement, Report, Run
@@ -99,18 +99,20 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, ba
     warnings: set[str] = set()
     baseline_data = None
     if baseline is not None:
-        if len(ordered_runs) != 1:
-            raise ReportError("a baseline comparison requires exactly one run")
         key, value = parse_parameter(baseline, label="baseline")
-        comparison = compare_baseline(ordered_runs[0], key=key, value=value, metric=metric, filters=active_filters)
-        baseline_data = {
-            "expression": baseline,
-            "metric": metric,
-            "differences": [
-                {"benchmark_id": d.benchmark_id, "base": d.base, "head": d.head, "ratio": d.ratio, "reason": d.reason} for d in comparison.differences
-            ],
-        }
-        warnings.update(comparison.warnings)
+        differences = []
+        for run in ordered_runs:
+            try:
+                comparison = compare_baseline(run, key=key, value=value, metric=metric, filters=active_filters)
+            except CompareError as error:
+                raise ReportError(f"run {run.run_id}: {error}") from error
+            for d in comparison.differences:
+                row = {"benchmark_id": d.benchmark_id, "base": d.base, "head": d.head, "ratio": d.ratio, "reason": d.reason}
+                if len(ordered_runs) > 1:
+                    row.update(run_id=run.run_id, unit=d.unit)
+                differences.append(row)
+            warnings.update(f"{run.run_id}: {warning}" if len(ordered_runs) > 1 else warning for warning in comparison.warnings)
+        baseline_data = {"expression": baseline, "metric": metric, "differences": differences}
     for run in ordered_runs:
         for measurement in filter_measurements(run, active_filters):
             parameters = pytest_parameters(measurement.parameters) if run.provenance.source_format == "pytest-benchmark" else measurement.parameters

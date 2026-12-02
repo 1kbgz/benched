@@ -202,7 +202,8 @@ def _table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table
 
 
 def _comparison_nodes(table: BaselineTable) -> list[nodes.Node]:
-    return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
+    chart = [nodes.raw("", table.chart, format="html")] if table.chart else []
+    return [*chart, _table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
 
 
 def _native_comparison(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
@@ -225,8 +226,13 @@ def _native_comparison(source: str, directory: Path, options: dict[str, Any]) ->
         table["support_smartquotes"] = False
         return [table]
 
-    run = resolve_selector(stored, options.get("selector", "latest")).run
-    report = compile_report((run,), filters=filters, baseline=options["baseline"], metric=metric)
+    if "baseline-history" in options:
+        runs = tuple(stored_run.run for stored_run in filter_runs(stored, RunFilters(statuses=("success",), benchmark=filters.benchmark)))
+        baseline = options["baseline-history"]
+    else:
+        runs = (resolve_selector(stored, options.get("selector", "latest")).run,)
+        baseline = options["baseline"]
+    report = compile_report(runs, filters=filters, baseline=baseline, metric=metric)
     return _comparison_nodes(baseline_table(report))
 
 
@@ -284,6 +290,7 @@ class ComparisonDirective(Directive):
         "results": directives.unchanged_required,
         "benchmark": directives.unchanged_required,
         "baseline": directives.unchanged_required,
+        "baseline-history": directives.unchanged_required,
         "base": directives.unchanged_required,
         "head": directives.unchanged_required,
         "selector": directives.unchanged_required,
@@ -296,15 +303,16 @@ class ComparisonDirective(Directive):
         pair = "base" in self.options or "head" in self.options
         if pair and not {"base", "head"} <= self.options.keys():
             raise self.error("specify both :base: and :head:")
-        if pair or "baseline" in self.options:
-            if "results" in self.options or (pair and "baseline" in self.options):
-                raise self.error("choose one comparison source: :base: and :head:, :baseline:, or :results:")
-            if pair and "selector" in self.options:
+        baseline_options = self.options.keys() & {"baseline", "baseline-history"}
+        if pair or baseline_options:
+            if "results" in self.options or (pair and baseline_options) or len(baseline_options) > 1:
+                raise self.error("choose one comparison source: :base: and :head:, :baseline:, :baseline-history:, or :results:")
+            if "selector" in self.options and "baseline" not in self.options:
                 raise self.error(":selector: requires :baseline: for a single run")
             _note_source_dependencies(env, self.arguments[0], base)
             try:
-                if "baseline" in self.options:
-                    parse_parameter(self.options["baseline"], label="baseline")
+                for option in baseline_options:
+                    parse_parameter(self.options[option], label="baseline")
                 return _native_comparison(self.arguments[0], base, self.options)
             except Exception as error:
                 raise self.error(f"cannot prepare Benched comparison: {error}") from error
