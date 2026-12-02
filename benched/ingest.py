@@ -79,7 +79,7 @@ def normalize_pytest_benchmark(
         if parameter_id is not None and not isinstance(parameter_id, str):
             parameter_id = str(parameter_id)
         base = nodeid.rsplit("[", 1)[0] if parameters and nodeid.endswith("]") else nodeid
-        benchmark_id = encode_benchmark_id(base, parameters)
+        benchmark_id = encode_benchmark_id(base, parameters, pytest_case=parameter_id)
         options = dict(_mapping(benchmark.get("options") or {}, f"benchmarks[{index}].options"))
         extra_info = dict(_mapping(benchmark.get("extra_info") or {}, f"benchmarks[{index}].extra_info"))
         peak_memory = extra_info.pop("peak_memory_bytes", None)
@@ -105,7 +105,7 @@ def normalize_pytest_benchmark(
             measurements.append(
                 replace(
                     timing,
-                    benchmark_id=encode_benchmark_id(f"{base}:track:{quote(key, safe='')}", parameters),
+                    benchmark_id=encode_benchmark_id(f"{base}:track:{quote(key, safe='')}", parameters, pytest_case=parameter_id),
                     name=f"{name} {key}",
                     unit=unit,
                     stats={"value": tracked},

@@ -38,6 +38,11 @@ command with its matching identity.
 Use `--machine NAME` only when the saved `machine_info.node` is missing or needs a
 stable replacement.
 
+For function-valued parameters, give each pytest case a stable label with
+`pytest.mark.parametrize(..., ids=...)`. Benched uses the function name and the
+pytest case label to match measurements across processes. Existing Benched
+history with a recorded case label gets the same IDs when read.
+
 ## Choose whether to keep samples
 
 Aggregate statistics are always imported. Add `--save-samples` on the first import

@@ -7,6 +7,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
 
+from .benchmark_id import restore_pytest_benchmark_id
+
 RUN_SCHEMA_VERSION = 1
 REPORT_SCHEMA_VERSION = 1
 
@@ -157,7 +159,7 @@ class Measurement:
     samples: tuple[float, ...] | None = None
 
     @classmethod
-    def from_dict(cls, value: Any) -> Measurement:
+    def from_dict(cls, value: Any, *, from_pytest: bool = False) -> Measurement:
         data = _mapping(value, "measurement")
         options = dict(_mapping(data.get("options", {}), "measurement.options"))
         stats = dict(_mapping(data.get("stats", {}), "measurement.stats"))
@@ -173,13 +175,16 @@ class Measurement:
             samples = tuple(float(item) for item in raw_samples)
         else:
             samples = None
+        benchmark_id = _string(data.get("benchmark_id"), "measurement.benchmark_id")
+        parameters = dict(_mapping(data.get("parameters", {}), "measurement.parameters"))
+        parameter_id = _optional_string(data.get("parameter_id"), "measurement.parameter_id")
         return cls(
-            benchmark_id=_string(data.get("benchmark_id"), "measurement.benchmark_id"),
+            benchmark_id=restore_pytest_benchmark_id(benchmark_id, parameters, parameter_id) if from_pytest else benchmark_id,
             nodeid=nodeid,
             name=_string(data.get("name"), "measurement.name"),
             group=_optional_string(data.get("group"), "measurement.group"),
-            parameter_id=_optional_string(data.get("parameter_id"), "measurement.parameter_id"),
-            parameters=dict(_mapping(data.get("parameters", {}), "measurement.parameters")),
+            parameter_id=parameter_id,
+            parameters=parameters,
             unit=_string(data.get("unit"), "measurement.unit"),
             options=options,
             extra_info=extra_info,
@@ -243,6 +248,7 @@ class Run:
         raw_measurements = data.get("measurements")
         if not isinstance(raw_measurements, list):
             raise SchemaError("run.measurements must be an array")
+        provenance = Provenance.from_dict(data.get("provenance"))
         return cls(
             schema_version=version,
             run_id=_string(data.get("run_id"), "run.run_id"),
@@ -255,8 +261,8 @@ class Run:
             machine=MachineInfo.from_dict(data.get("machine")),
             environment=EnvironmentInfo.from_dict(data.get("environment")),
             tool=ToolInfo.from_dict(data.get("tool")),
-            measurements=tuple(Measurement.from_dict(item) for item in raw_measurements),
-            provenance=Provenance.from_dict(data.get("provenance")),
+            measurements=tuple(Measurement.from_dict(item, from_pytest=provenance.source_format == "pytest-benchmark") for item in raw_measurements),
+            provenance=provenance,
         )
 
     def to_dict(self) -> dict[str, Any]:
