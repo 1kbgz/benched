@@ -5,12 +5,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from typing import Any
-from urllib.parse import quote
 
+from .benchmark_id import PEAK_MEMORY_SUFFIX, encode_benchmark_id, split_benchmark_id  # noqa: F401 (re-export PEAK_MEMORY_SUFFIX)
 from .model import Measurement, Run
 from .storage import StoredRun
-
-PEAK_MEMORY_SUFFIX = ":peak-memory"
 
 
 class QueryError(ValueError):
@@ -25,23 +23,6 @@ def parse_parameter(expression: str, *, label: str = "parameter") -> tuple[str, 
         return key, json.loads(raw)
     except json.JSONDecodeError:
         return key, raw
-
-
-def encode_benchmark_id(base: str, parameters: Mapping[str, Any]) -> str:
-    if not parameters:
-        return base
-    encoded = "&".join(
-        f"{quote(str(name), safe='')}={quote(json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True), safe='')}"
-        for name, value in sorted(parameters.items())
-    )
-    return f"{base}|{encoded}"
-
-
-def split_benchmark_id(benchmark_id: str) -> tuple[str, str]:
-    base, suffix = benchmark_id, ""
-    if base.endswith(PEAK_MEMORY_SUFFIX):
-        base, suffix = base[: -len(PEAK_MEMORY_SUFFIX)], PEAK_MEMORY_SUFFIX
-    return base.split("|", 1)[0], suffix
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,9 +100,10 @@ def _alias_measurement(measurement: Measurement, benchmarks: Mapping[str, str], 
     target = benchmarks.get(base)
     if target is None and renamed == measurement.parameters:
         return measurement
+    case = measurement.parameter_id if "|case:" in measurement.benchmark_id else None
     changes: dict[str, Any] = {
         "parameters": renamed,
-        "benchmark_id": encode_benchmark_id(target or base, renamed) + suffix,
+        "benchmark_id": encode_benchmark_id(target or base, renamed, pytest_case=case) + suffix,
     }
     if target is not None:
         if measurement.nodeid == base:

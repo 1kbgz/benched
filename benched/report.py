@@ -7,6 +7,7 @@ from typing import Any, TextIO, TypedDict
 
 import pluggy
 
+from .benchmark_id import pytest_parameters
 from .compare import SUPPORTED_METRICS, compare_baseline
 from .config import Config
 from .hooks import ReportHookContext, call_hook, create_plugin_manager
@@ -112,6 +113,7 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, ba
         warnings.update(comparison.warnings)
     for run in ordered_runs:
         for measurement in filter_measurements(run, active_filters):
+            parameters = pytest_parameters(measurement.parameters) if run.provenance.source_format == "pytest-benchmark" else measurement.parameters
             benchmark = benchmarks.get(measurement.benchmark_id)
             if benchmark is None:
                 new_benchmark: _Benchmark = {
@@ -119,7 +121,7 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, ba
                     "nodeid": measurement.nodeid,
                     "name": measurement.name,
                     "group": measurement.group,
-                    "parameters": measurement.parameters,
+                    "parameters": parameters,
                     "unit": measurement.unit,
                     "series": [],
                 }
@@ -129,7 +131,7 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, ba
                 benchmark["nodeid"] != measurement.nodeid
                 or benchmark["name"] != measurement.name
                 or benchmark["group"] != measurement.group
-                or benchmark["parameters"] != measurement.parameters
+                or benchmark["parameters"] != parameters
                 or benchmark["unit"] != measurement.unit
             ):
                 warnings.add(f"benchmark metadata differs across runs: {measurement.benchmark_id}")

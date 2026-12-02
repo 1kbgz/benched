@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 
 from benched.ingest import IngestError, normalize_pytest_benchmark
-from benched.model import EnvironmentInfo, Identity, MachineInfo
+from benched.model import EnvironmentInfo, Identity, MachineInfo, Run
+from benched.query import encode_benchmark_id
+from benched.report import compile_report
 
 FIXTURES = Path(__file__).with_name("fixtures")
 
@@ -101,3 +103,46 @@ def test_rejects_invalid_declared_tracked_value(invalid):
     source["benchmarks"][0]["extra_info"]["iterations"] = invalid
     with pytest.raises(IngestError, match="iterations.*finite number"):
         normalize_pytest_benchmark(source, tracked_values={"iterations": "steps"}, **_context())
+
+
+def test_function_cases_join_archived_history_and_keep_distinct_pytest_ids():
+    source = json.loads((FIXTURES / "pytest-benchmark-v5.json").read_bytes())
+    template = source["benchmarks"][0]
+    base = "tests/test_op.py::test_op"
+
+    def ingest(addresses):
+        source["benchmarks"] = [
+            dict(
+                template,
+                fullname=f"{base}[{case}]",
+                name=f"test_op[{case}]",
+                param=case,
+                params={
+                    "op": f"UNSERIALIZABLE[<function make.<locals>.op at {addr}>]",
+                    "hooks": [{"callback": f"UNSERIALIZABLE[<function setup at {addr}>]"}],
+                    "size": 10,
+                },
+                extra_info={"count": 1, "peak_memory_bytes": 100},
+            )
+            for case, addr in zip(("left-10", "right-10"), addresses, strict=True)
+        ]
+        return normalize_pytest_benchmark(source, tracked_values={"count": "items"}, **_context())
+
+    archived = ingest(["0xa1", "0xa2"]).to_dict()
+    for m in archived["measurements"]:
+        metric_base = base + (":track:count" if "value" in m["stats"] else "")
+        suffix = ":peak-memory" if "peak_memory" in m["stats"] else ""
+        m["benchmark_id"] = encode_benchmark_id(metric_base, m["parameters"]) + suffix
+    old = Run.from_dict(archived)
+    new = ingest(["0xb1", "0xb2"])
+    ids = [m.benchmark_id for m in new.measurements]
+    assert ids == [m.benchmark_id for m in old.measurements]
+    assert len(set(ids)) == 6
+    assert all("0xb" not in key for key in ids)
+    report = compile_report([old, new])
+    assert all(len(b["series"]) == 2 for b in report.benchmarks)
+    assert not report.warnings
+    assert report.benchmarks[0]["parameters"] == {"op": "make.<locals>.op", "hooks": [{"callback": "setup"}], "size": 10}
+
+    archived["measurements"][0]["benchmark_id"] = "plugin-defined-id"
+    assert Run.from_dict(archived).measurements[0].benchmark_id == "plugin-defined-id"
