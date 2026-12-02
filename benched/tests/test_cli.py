@@ -70,6 +70,26 @@ def test_compare_latest_and_previous_with_regression_gate(tmp_path, capsys):
     assert "regressed" in output
 
 
+def test_compare_separates_timing_and_peak_memory(tmp_path, capsys):
+    pyproject = _pyproject(tmp_path)
+    run = load_run(FIXTURES / "canonical-run-v1.json")
+    timing = run.measurements[0]
+    memory = replace(timing, benchmark_id=timing.benchmark_id + ":peak-memory", unit="bytes", stats={"peak_memory": 100})
+    results = str(tmp_path / "results")
+    save_run(results, replace(run, run_id="base", measurements=(replace(timing, stats={"median": 10}), memory)))
+    save_run(results, replace(run, run_id="head", measurements=(replace(timing, stats={"median": 9}), replace(memory, stats={"peak_memory": 120}))))
+
+    args = ["compare", "previous", "latest", "--pyproject", str(pyproject)]
+    assert main(args) == 0
+    rows = capsys.readouterr().out.splitlines()[2:]
+    assert len(rows) == 1 and rows[0].startswith("improved") and rows[0].endswith(timing.benchmark_id)
+    assert main([*args, "--fail-if", "median:5%"]) == 0
+    capsys.readouterr()
+    assert main([*args, "--fail-if", "peak_memory:5%"]) == 1
+    rows = capsys.readouterr().out.splitlines()[2:]
+    assert len(rows) == 1 and rows[0].startswith("regressed") and rows[0].endswith(memory.benchmark_id)
+
+
 def test_compare_context_mismatch_has_distinct_exit_code(tmp_path, capsys):
     pyproject = _pyproject(tmp_path)
     base = _save_comparison_run(tmp_path, "base-run", "2026-01-01T00:00:00+00:00", 10.0)

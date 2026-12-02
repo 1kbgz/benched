@@ -88,9 +88,13 @@ def _context_mismatches(base: Run, head: Run) -> tuple[str, ...]:
 
 
 def _matches_metric(measurement: Measurement, metric: str) -> bool:
-    if metric == "value":
-        return "value" in measurement.stats
-    return "value" not in measurement.stats or metric in measurement.stats
+    if metric == "value" or "value" in measurement.stats:
+        return metric in measurement.stats
+    if measurement.benchmark_id.endswith(PEAK_MEMORY_SUFFIX):
+        return metric == "peak_memory"
+    if metric == "peak_memory":
+        return metric in measurement.stats
+    return measurement.stats.keys() != {"peak_memory"}
 
 
 def _metric(measurement: Measurement, metric: str) -> float | None:
@@ -160,13 +164,15 @@ def compare_runs(
         raise CompatibilityError("incompatible runs: " + "; ".join(mismatches))
 
     active_filters = filters or RunFilters()
-    base_measurements = {m.benchmark_id: m for m in filter_measurements(base, active_filters) if _matches_metric(m, metric)}
-    head_measurements = {m.benchmark_id: m for m in filter_measurements(head, active_filters) if _matches_metric(m, metric)}
-    if not base_measurements and not head_measurements:
+    base_measurements = {m.benchmark_id: m for m in filter_measurements(base, active_filters)}
+    head_measurements = {m.benchmark_id: m for m in filter_measurements(head, active_filters)}
+    # Select IDs before comparing so a missing statistic on one side is still reported.
+    selected_ids = {m.benchmark_id for side in (base_measurements, head_measurements) for m in side.values() if _matches_metric(m, metric)}
+    if not selected_ids:
         raise CompareError("no measurements match the current filters")
     differences = tuple(
         _difference(benchmark_id, base_measurements.get(benchmark_id), head_measurements.get(benchmark_id), metric)
-        for benchmark_id in sorted(base_measurements.keys() | head_measurements.keys())
+        for benchmark_id in sorted(selected_ids)
     )
     return RunComparison(
         base_run_id=base.run_id,
