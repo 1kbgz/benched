@@ -13,7 +13,7 @@ Each timing is the median of the per-attempt medians used in the comparison. The
 
 ## Embed a saved comparison
 
-Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX variants comparison saved with `bx compare --json` and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.
+Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX variants or revisions comparison saved with `bx compare --json` and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.
 
 ```rst
 .. benched-comparison:: comparison.json
@@ -22,6 +22,24 @@ Enable `benched.sphinx` in your Sphinx extensions. Give the directive a BenchX v
 ```
 
 The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.
+
+### Publish a comparison of two checkouts
+
+Run the same suite in two prepared checkouts. Save the measurement files with
+`--out` and the comparison document with `--json`:
+
+```bash
+bx compare ../wt-base ../wt-head --profile revisions --adapter pyperf \
+    --suite benchmarks.py --rounds 6 --no-ingest --out results --json > comparison.json
+```
+
+Pass `comparison.json` and `results` to the directive above or to the HTML
+command below. The column headings identify the subject trees recorded by
+BenchX. Each row keeps its workload parameters, so a suite that measures pandas
+and Polars at three sizes has six rows. The paired effect and verdict come from
+the saved comparison. If BenchX reports other differences between the two
+checkouts, such as a change in the benchmark code, their field paths appear
+below the table.
 
 ## Publish the comparison as standalone HTML
 

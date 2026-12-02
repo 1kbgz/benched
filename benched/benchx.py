@@ -1,4 +1,4 @@
-"""Read saved BenchX measurements and variants comparisons for documentation tables."""
+"""Read saved BenchX measurements and comparisons for documentation tables."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ class ComparisonRow:
     verdict: str
     reason: str | None
     caveats: tuple[str, ...]
+    unmatched_differences: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -118,8 +119,8 @@ def measurement_values(measurement: dict) -> list[tuple[str, str]]:
 
 def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> VariantComparison:
     doc = json.loads(path.read_bytes())
-    if doc.get("schema_version") != "benchx/comparison-document/0.1.0" or doc["selector"]["params"].get("profile") != "variants":
-        raise SchemaError("expected a BenchX 0.1.0 variants comparison")
+    if doc.get("schema_version") != "benchx/comparison-document/0.1.0" or doc["selector"]["params"].get("profile") not in ("variants", "revisions"):
+        raise SchemaError("expected a BenchX 0.1.0 variants or revisions comparison")
     if doc["estimator"] != {"name": "median", "method_version": "benchx/median/v1", "input_level": "observations"}:
         raise SchemaError("the comparison table requires BenchX observation medians")
     for failed in doc["failed_invariants"]:
@@ -133,7 +134,7 @@ def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> 
     if not units:
         raise SchemaError(f"no matching workloads in {path.name}")
     selection = doc["selector"]["params"]
-    param = selection["parameter"]
+    param = selection["parameter"] if selection["profile"] == "variants" else None
     sides = (doc["sides"]["baseline"], doc["sides"]["contender"])
     # pyperf records string parameters using repr(). Keep the recorded values for matching.
     labels = [
@@ -153,16 +154,21 @@ def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> 
             coords = result["coordinates"]
             measurement = result["measurement"]
             workload = coords["workload"]
-            remaining = {k: v for k, v in workload["parameters"].items() if k != param}
+            parameters = workload.get("parameters", {})
+            remaining = {k: v for k, v in parameters.items() if k != param}
             if workload["name"] != unit["workload"]["name"] or remaining != unit["workload"].get("parameters", {}):
                 raise SchemaError(f"unexpected workload for {key}")
-            side = sides.index(workload["parameters"][param])
+            side_value = parameters.get(param) if param is not None else result["provenance"].get("subject_tree")
+            if side_value not in sides:
+                raise SchemaError(f"unexpected comparison side {side_value!r} for {key}")
+            side = sides.index(side_value)
             if result["provenance"]["run_key"] != selection["run_key"] or measurement["quantity"]["name"] != unit["quantity"]:
                 raise SchemaError(f"unexpected run or quantity for {key}")
             symbols.add(measurement["quantity"]["unit"])
-            packages = coords["environment"].get("system", {}).get("setup", {}).get("packages", {})
-            if version := packages.get(labels[side]):
-                versions[side].add(version)
+            if param is not None:
+                packages = coords["environment"].get("system", {}).get("setup", {}).get("packages", {})
+                if version := packages.get(labels[side]):
+                    versions[side].add(version)
             if key in used:
                 observations = measurement.get("observations", [])
                 if not observations:
@@ -185,6 +191,7 @@ def load_comparison(path: Path, results: Path, benchmark: str | None = None) -> 
                 verdict=unit["verdict"],
                 reason=unit.get("reason"),
                 caveats=tuple(unit.get("caveats", [])),
+                unmatched_differences=tuple(unit.get("unmatched_differences", [])),
             )
         )
     for index, recorded in enumerate(versions):
