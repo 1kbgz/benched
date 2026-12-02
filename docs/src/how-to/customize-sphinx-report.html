@@ -139,6 +139,9 @@
     <a href="#embed-a-report-inline">Embed a report inline</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-two-saved-runs">Compare two saved runs</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#compare-implementations-from-one-pytest-run">Compare implementations from one pytest run</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -187,6 +190,27 @@ during a Sphinx build.</p>
 <p>Both forms render the interactive report directly in the page. This documentation’s
 generated example data is embedded below. Sphinx reports inherit the surrounding
 page’s light or dark theme by default.</p>
+</section>
+<section id="compare-two-saved-runs">
+<h2>Compare two saved runs<a class="headerlink" href="#compare-two-saved-runs" title="Link to this heading">¶</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">benched</span> <span class="pre">history</span> <span class="pre">--results-dir</span> <span class="pre">benchmark-results</span></code> and copy the IDs of the
+two runs you want to publish. Preview the comparison from the project root,
+substituting your IDs for <code class="docutils literal notranslate"><span class="pre">BASE_RUN_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">HEAD_RUN_ID</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>compare<span class="w"> </span>BASE_RUN_ID<span class="w"> </span>HEAD_RUN_ID<span class="w"> </span>--results-dir<span class="w"> </span>benchmark-results
+</pre></div>
+</div>
+<p>Use the same IDs on the Sphinx page and give the results path relative to that
+page. New runs can then be added to the directory without changing the table.</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-comparison</span><span class="p">::</span> ../benchmark-results
+   <span class="nc">:base:</span> BASE_RUN_ID
+   <span class="nc">:head:</span> HEAD_RUN_ID
+</pre></div>
+</div>
+<p>The table shows the median for each run, the difference, and the percentage
+change from the base. Added and removed benchmarks appear with their status.
+Use <code class="docutils literal notranslate"><span class="pre">:metric:</span></code> and <code class="docutils literal notranslate"><span class="pre">:benchmark:</span></code> for the same metric and benchmark glob you
+would pass to the CLI. A machine, environment, or subject mismatch produces a
+Sphinx build diagnostic.</p>
 </section>
 <section id="compare-implementations-from-one-pytest-run">
 <h2>Compare implementations from one pytest run<a class="headerlink" href="#compare-implementations-from-one-pytest-run" title="Link to this heading">¶</a></h2>
@@ -336,7 +360,7 @@ sources are read when Sphinx rebuilds the document, but cannot notify Sphinx abo
 external changes.</p>
 <p>This live example preselects two machines, two Python versions, and two memory buckets
 while omitting their controls:</p>
-<benched-report src="../../../_static/benched/reports/docs-results-badd8f18599a.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
+<benched-report src="../../../_static/benched/reports/docs-results-fcb305cd39eb.json" view="trend" metric="median" x-axis="version" data-theme="inherit" hide-controls="view,metric,x-axis,benchmark,machine,python,memory" machine="demo-linux-x86,demo-macos-arm" python="3.11,3.12" memory="16,32"></benched-report></section>
 <section id="match-the-surrounding-sphinx-theme">
 <h2>Match the surrounding Sphinx theme<a class="headerlink" href="#match-the-surrounding-sphinx-theme" title="Link to this heading">¶</a></h2>
 <p>Inherited reports automatically match Furo, Fuma, Sphinx Awesome, PyData, and
@@ -450,6 +474,9 @@ composed.</p>
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
     <a href="#embed-a-report-inline">Embed a report inline</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-two-saved-runs">Compare two saved runs</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#compare-implementations-from-one-pytest-run">Compare implementations from one pytest run</a>

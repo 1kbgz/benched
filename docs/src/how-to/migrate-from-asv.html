@@ -340,7 +340,9 @@ measurement. Omit it to plot both machines’ histories. Machine labels appear i
 the trend’s recent-values table and in export columns such as <code class="docutils literal notranslate"><span class="pre">machine_label.gpu</span></code>.</p>
 <p>To replace code that traversed ASV result arrays, read canonical runs and pass
 them to <code class="docutils literal notranslate"><span class="pre">tabulate</span></code>. Each row contains the run ID, benchmark ID, parameters, unit
-and available statistics. The CLI export also applies project aliases:</p>
+and available statistics. If a parameter is named <code class="docutils literal notranslate"><span class="pre">value</span></code>, its column keeps that
+name and the tracked statistic moves to <code class="docutils literal notranslate"><span class="pre">stats.value</span></code>. Benched repeats the
+<code class="docutils literal notranslate"><span class="pre">stats.</span></code> prefix if that name is also in use. The sorting example above has only a <code class="docutils literal notranslate"><span class="pre">size</span></code> parameter:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">benched.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">tabulate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">benched.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_runs</span>
 
@@ -351,6 +353,7 @@ and available statistics. The CLI export also applies project aliases:</p>
         <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"benchmark_id"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"value"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"unit"</span><span class="p">])</span>
 </pre></div>
 </div>
+<p>Use the CLI export to apply project aliases.</p>
 </section>
 <section id="gate-a-pull-request-with-paired-benchx-measurements">
 <h2>Gate a pull request with paired BenchX measurements<a class="headerlink" href="#gate-a-pull-request-with-paired-benchx-measurements" title="Link to this heading">¶</a></h2>

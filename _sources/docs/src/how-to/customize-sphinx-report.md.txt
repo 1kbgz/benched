@@ -28,6 +28,31 @@ Both forms render the interactive report directly in the page. This documentatio
 generated example data is embedded below. Sphinx reports inherit the surrounding
 page's light or dark theme by default.
 
+## Compare two saved runs
+
+Run `benched history --results-dir benchmark-results` and copy the IDs of the
+two runs you want to publish. Preview the comparison from the project root,
+substituting your IDs for `BASE_RUN_ID` and `HEAD_RUN_ID`:
+
+```bash
+benched compare BASE_RUN_ID HEAD_RUN_ID --results-dir benchmark-results
+```
+
+Use the same IDs on the Sphinx page and give the results path relative to that
+page. New runs can then be added to the directory without changing the table.
+
+```rst
+.. benched-comparison:: ../benchmark-results
+   :base: BASE_RUN_ID
+   :head: HEAD_RUN_ID
+```
+
+The table shows the median for each run, the difference, and the percentage
+change from the base. Added and removed benchmarks appear with their status.
+Use `:metric:` and `:benchmark:` for the same metric and benchmark glob you
+would pass to the CLI. A machine, environment, or subject mismatch produces a
+Sphinx build diagnostic.
+
 ## Compare implementations from one pytest run
 
 If your benchmark takes a `solver` parameter, select one implementation as the baseline.
