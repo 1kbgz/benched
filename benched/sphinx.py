@@ -15,12 +15,12 @@ from sphinx.environment import BuildEnvironment
 from sphinx.util.osutil import relative_uri
 
 from .benchx import load_comparison, load_measurements, measurement_values
-from .compare import SUPPORTED_METRICS
+from .compare import SUPPORTED_METRICS, compare_runs
 from .config import Config, load_config
 from .model import Report, load_report
 from .query import RunFilters, apply_aliases, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import compile_report
-from .reporters import BaselineTable, baseline_table, benchx_table
+from .reporters import BaselineTable, baseline_table, benchx_table, difference_values
 from .storage import read_runs
 
 _VIEWS = ("overview", "trend", "comparison")
@@ -205,15 +205,28 @@ def _comparison_nodes(table: BaselineTable) -> list[nodes.Node]:
     return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
 
 
-def _baseline_table(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
-    parse_parameter(options["baseline"], label="baseline")
+def _native_comparison(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:
     config = load_config(start=directory)
     stored = read_runs(_source_url(source, directory), storage_options=config.storage_options)
     stored = apply_aliases(stored, benchmarks=config.aliases.benchmarks, parameters=config.aliases.parameters)
+    filters = RunFilters(benchmark=options.get("benchmark"))
+    metric = options.get("metric", "median")
+    if "base" in options:
+        base = resolve_selector(stored, options["base"]).run
+        head = resolve_selector(stored, options["head"]).run
+        comparison = compare_runs(base, head, metric=metric, filters=filters)
+        headers = ["Benchmark", "Status", "Base", "Head", "Delta", "Change", "Unit"]
+        rows = []
+        for difference in comparison.differences:
+            status = difference.status + (f" ({difference.reason})" if difference.reason else "")
+            unit = "ops/s" if metric == "ops" else difference.unit
+            rows.append([difference.benchmark_id, status, *difference_values(difference), unit])
+        table = _table(f"Base {base.run_id}, head {head.run_id} ({metric})", headers, rows)
+        table["support_smartquotes"] = False
+        return [table]
+
     run = resolve_selector(stored, options.get("selector", "latest")).run
-    report = compile_report(
-        (run,), filters=RunFilters(benchmark=options.get("benchmark")), baseline=options["baseline"], metric=options.get("metric", "median")
-    )
+    report = compile_report((run,), filters=filters, baseline=options["baseline"], metric=metric)
     return _comparison_nodes(baseline_table(report))
 
 
@@ -271,6 +284,8 @@ class ComparisonDirective(Directive):
         "results": directives.unchanged_required,
         "benchmark": directives.unchanged_required,
         "baseline": directives.unchanged_required,
+        "base": directives.unchanged_required,
+        "head": directives.unchanged_required,
         "selector": directives.unchanged_required,
         "metric": _choice(SUPPORTED_METRICS),
     }
@@ -278,18 +293,27 @@ class ComparisonDirective(Directive):
     def run(self) -> list[nodes.Node]:
         env = self.state.document.settings.env
         base = Path(self.state.document.current_source).parent
-        if "baseline" in self.options:
-            if "results" in self.options:
-                raise self.error("choose one comparison source: :baseline: for Benched or :results: for BenchX")
+        pair = "base" in self.options or "head" in self.options
+        if pair and not {"base", "head"} <= self.options.keys():
+            raise self.error("specify both :base: and :head:")
+        if pair or "baseline" in self.options:
+            if "results" in self.options or (pair and "baseline" in self.options):
+                raise self.error("choose one comparison source: :base: and :head:, :baseline:, or :results:")
+            if pair and "selector" in self.options:
+                raise self.error(":selector: requires :baseline: for a single run")
             _note_source_dependencies(env, self.arguments[0], base)
             try:
-                return _baseline_table(self.arguments[0], base, self.options)
+                if "baseline" in self.options:
+                    parse_parameter(self.options["baseline"], label="baseline")
+                return _native_comparison(self.arguments[0], base, self.options)
             except Exception as error:
-                raise self.error(f"cannot prepare Benched baseline comparison: {error}") from error
+                raise self.error(f"cannot prepare Benched comparison: {error}") from error
         if "results" not in self.options:
-            raise self.error("benched-comparison requires :results: for BenchX or :baseline: for Benched")
-        if "selector" in self.options or "metric" in self.options:
-            raise self.error(":selector: and :metric: require a Benched :baseline:")
+            raise self.error("benched-comparison requires :results:, :baseline:, or both :base: and :head:")
+        if "selector" in self.options:
+            raise self.error(":selector: requires :baseline: for a single run")
+        if "metric" in self.options:
+            raise self.error(":metric: requires a native Benched comparison")
         comparison_file = base / self.arguments[0]
         results = base / self.options["results"]
         for source in (comparison_file, results):
