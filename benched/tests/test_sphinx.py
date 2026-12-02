@@ -517,6 +517,14 @@ def test_project_documentation_builds_with_embedded_report(tmp_path, monkeypatch
     assert "Benched report example" in example_page
     assert "<benched-report " in example_page
     assert 'view="trend" metric="median" x-axis="version"' in example_page
+    charts = re.findall(r'<figure class="benched-ratio-chart">.*?</figure>', example_page, re.DOTALL)
+    assert [chart.count("<svg ") for chart in charts] == [3, 12]
+    for stored in read_runs(str(PROJECT_ROOT / "docs/examples/pytest/version-history")):
+        run = stored.run
+        versions = ", ".join(f"{name} {version}" for name, version in sorted(run.environment.packages.items()))
+        assert versions in charts[1]
+        for difference in compare_baseline(run, key="implementation", value="pandas").differences:
+            assert f"{difference.ratio:.3g}×" in charts[1]
     comparison_page = output.joinpath("docs/src/how-to/embed-benchx-comparison.html").read_text(encoding="utf-8")
     for cell in ("pandas 3.1.1", "polars 2.2.0", "1000000", "improved", "-92.17%", "no-change-detected", "env-mismatch"):
         assert cell in comparison_page

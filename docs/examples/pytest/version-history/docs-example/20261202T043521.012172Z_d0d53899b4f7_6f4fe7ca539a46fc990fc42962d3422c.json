@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "run_id": "6f4fe7ca539a46fc990fc42962d3422c",
+  "started_at": "2026-12-02T04:35:21.012172+00:00",
+  "ended_at": "2026-12-02T04:35:24.177864+00:00",
+  "status": "success",
+  "exit_code": 0,
+  "suite": {
+    "name": "series-sum-benchmarks",
+    "repository": null,
+    "version": "0.1.0",
+    "revision": "d0d53899b4f79b0fee6d8ad05fe88ef0f1370ae9",
+    "branch": null,
+    "dirty": false,
+    "labels": {}
+  },
+  "subject": {
+    "name": "series-sum-benchmarks",
+    "repository": null,
+    "version": "0.1.0",
+    "revision": "d0d53899b4f79b0fee6d8ad05fe88ef0f1370ae9",
+    "branch": null,
+    "dirty": false,
+    "labels": {}
+  },
+  "machine": {
+    "id": "docs-example",
+    "fingerprint": "4947e1f640c8e065b0bdc2b3f1c521f706461fb493daa642d995091105a41e96",
+    "metadata": {
+      "system": "Darwin",
+      "release": "27.2.0",
+      "architecture": "arm64",
+      "processor": "arm",
+      "cpu_count": 18,
+      "memory_gib": 64.0
+    },
+    "labels": {}
+  },
+  "environment": {
+    "fingerprint": "08a3e8e6b02c3b8e1bbdfca23dbe380db01a1fb4802f32e1154b169bf43bdabb",
+    "python_implementation": "CPython",
+    "python_version": "3.12.13",
+    "platform": "Darwin",
+    "architecture": "arm64",
+    "labels": {},
+    "packages": {
+      "pandas": "2.2.3",
+      "polars": "1.32.3"
+    }
+  },
+  "tool": {
+    "benched": "0.7.0",
+    "pytest": "9.2.0",
+    "pytest_benchmark": "5.3.1"
+  },
+  "measurements": [
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=1000",
+      "nodeid": "test_series_sum.py::test_series_sum[1000-pandas]",
+      "name": "test_series_sum[1000-pandas]",
+      "group": null,
+      "parameter_id": "1000-pandas",
+      "parameters": {
+        "size": 1000,
+        "implementation": "pandas"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 1.9170111045241356e-06,
+        "max": 4.8916961532086134e-05,
+        "mean": 2.168899675729093e-06,
+        "stddev": 1.1206648003112267e-06,
+        "rounds": 4141,
+        "median": 2.1249870769679546e-06,
+        "iqr": 8.294591680169106e-08,
+        "q1": 2.0830193534493446e-06,
+        "q3": 2.1659652702510357e-06,
+        "iqr_outliers": 147,
+        "stddev_outliers": 21,
+        "outliers": "21;147",
+        "ld15iqr": 1.9589788280427456e-06,
+        "hd15iqr": 2.2500171326100826e-06,
+        "ops": 461063.28069962113,
+        "total": 0.008981413557194173,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=1000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[1000-pandas]",
+      "name": "test_series_sum[1000-pandas] peak memory",
+      "group": null,
+      "parameter_id": "1000-pandas",
+      "parameters": {
+        "size": 1000,
+        "implementation": "pandas"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=1000",
+      "nodeid": "test_series_sum.py::test_series_sum[1000-polars]",
+      "name": "test_series_sum[1000-polars]",
+      "group": null,
+      "parameter_id": "1000-polars",
+      "parameters": {
+        "size": 1000,
+        "implementation": "polars"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 1.2497184798121452e-07,
+        "max": 1.7079873941838741e-06,
+        "mean": 1.9462461581132685e-07,
+        "stddev": 4.797930973726772e-08,
+        "rounds": 1706,
+        "median": 2.0797597244381905e-07,
+        "iqr": 4.103640094399452e-08,
+        "q1": 1.66997779160738e-07,
+        "q3": 2.0803418010473251e-07,
+        "iqr_outliers": 37,
+        "stddev_outliers": 140,
+        "outliers": "140;37",
+        "ld15iqr": 1.2497184798121452e-07,
+        "hd15iqr": 2.500019036233425e-07,
+        "ops": 5138096.2055150345,
+        "total": 0.0003320295945741236,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=1000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[1000-polars]",
+      "name": "test_series_sum[1000-polars] peak memory",
+      "group": null,
+      "parameter_id": "1000-polars",
+      "parameters": {
+        "size": 1000,
+        "implementation": "polars"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=100000",
+      "nodeid": "test_series_sum.py::test_series_sum[100000-pandas]",
+      "name": "test_series_sum[100000-pandas]",
+      "group": null,
+      "parameter_id": "100000-pandas",
+      "parameters": {
+        "size": 100000,
+        "implementation": "pandas"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 7.874972652643919e-06,
+        "max": 7.133401231840253e-05,
+        "mean": 8.651613885956584e-06,
+        "stddev": 1.2466636452292942e-06,
+        "rounds": 27492,
+        "median": 8.541974239051342e-06,
+        "iqr": 1.2497184798121452e-07,
+        "q1": 8.500006515532732e-06,
+        "q3": 8.624978363513947e-06,
+        "iqr_outliers": 3804,
+        "stddev_outliers": 380,
+        "outliers": "380;3804",
+        "ld15iqr": 8.33295052871108e-06,
+        "hd15iqr": 8.792034350335598e-06,
+        "ops": 115585.37091249687,
+        "total": 0.23785016895271838,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=100000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[100000-pandas]",
+      "name": "test_series_sum[100000-pandas] peak memory",
+      "group": null,
+      "parameter_id": "100000-pandas",
+      "parameters": {
+        "size": 100000,
+        "implementation": "pandas"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=100000",
+      "nodeid": "test_series_sum.py::test_series_sum[100000-polars]",
+      "name": "test_series_sum[100000-polars]",
+      "group": null,
+      "parameter_id": "100000-polars",
+      "parameters": {
+        "size": 100000,
+        "implementation": "polars"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 5.541951395571232e-06,
+        "max": 7.950002327561378e-05,
+        "mean": 6.138098829512761e-06,
+        "stddev": 1.0236191605970304e-06,
+        "rounds": 59852,
+        "median": 6.04201341047883e-06,
+        "iqr": 8.306233212351799e-08,
+        "q1": 5.999987479299307e-06,
+        "q3": 6.083049811422825e-06,
+        "iqr_outliers": 6599,
+        "stddev_outliers": 758,
+        "outliers": "758;6599",
+        "ld15iqr": 5.915993824601173e-06,
+        "hd15iqr": 6.167043466120958e-06,
+        "ops": 162916.89459150977,
+        "total": 0.36737749114399776,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=100000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[100000-polars]",
+      "name": "test_series_sum[100000-polars] peak memory",
+      "group": null,
+      "parameter_id": "100000-polars",
+      "parameters": {
+        "size": 100000,
+        "implementation": "polars"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=1000000",
+      "nodeid": "test_series_sum.py::test_series_sum[1000000-pandas]",
+      "name": "test_series_sum[1000000-pandas]",
+      "group": null,
+      "parameter_id": "1000000-pandas",
+      "parameters": {
+        "size": 1000000,
+        "implementation": "pandas"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 6.920803571119905e-05,
+        "max": 0.0002548749907873571,
+        "mean": 7.942585322963399e-05,
+        "stddev": 6.315317273831589e-06,
+        "rounds": 6703,
+        "median": 7.800001185387373e-05,
+        "iqr": 1.667998731136322e-06,
+        "q1": 7.766601629555225e-05,
+        "q3": 7.933401502668858e-05,
+        "iqr_outliers": 1005,
+        "stddev_outliers": 442,
+        "outliers": "442;1005",
+        "ld15iqr": 7.516599725931883e-05,
+        "hd15iqr": 8.1834034062922e-05,
+        "ops": 12590.358923924,
+        "total": 0.5323914941982366,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22pandas%22&size=1000000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[1000000-pandas]",
+      "name": "test_series_sum[1000000-pandas] peak memory",
+      "group": null,
+      "parameter_id": "1000000-pandas",
+      "parameters": {
+        "size": 1000000,
+        "implementation": "pandas"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=1000000",
+      "nodeid": "test_series_sum.py::test_series_sum[1000000-polars]",
+      "name": "test_series_sum[1000000-polars]",
+      "group": null,
+      "parameter_id": "1000000-polars",
+      "parameters": {
+        "size": 1000000,
+        "implementation": "polars"
+      },
+      "unit": "seconds",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "min": 6.479199510067701e-05,
+        "max": 0.0001794169656932354,
+        "mean": 7.403050974448524e-05,
+        "stddev": 4.836413359545672e-06,
+        "rounds": 8919,
+        "median": 7.308297790586948e-05,
+        "iqr": 1.1249794624745846e-06,
+        "q1": 7.279100827872753e-05,
+        "q3": 7.391598774120212e-05,
+        "iqr_outliers": 1626,
+        "stddev_outliers": 662,
+        "outliers": "662;1626",
+        "ld15iqr": 7.112498860806227e-05,
+        "hd15iqr": 7.558404467999935e-05,
+        "ops": 13507.944271240049,
+        "total": 0.6602781164110638,
+        "iterations": 1
+      },
+      "samples": null
+    },
+    {
+      "benchmark_id": "test_series_sum.py::test_series_sum|implementation=%22polars%22&size=1000000:peak-memory",
+      "nodeid": "test_series_sum.py::test_series_sum[1000000-polars]",
+      "name": "test_series_sum[1000000-polars] peak memory",
+      "group": null,
+      "parameter_id": "1000000-polars",
+      "parameters": {
+        "size": 1000000,
+        "implementation": "polars"
+      },
+      "unit": "bytes",
+      "options": {
+        "disable_gc": false,
+        "timer": "perf_counter",
+        "min_rounds": 5,
+        "max_time": 1.0,
+        "min_time": 5e-06,
+        "precision": null,
+        "confidence": null,
+        "warmup": false
+      },
+      "extra_info": {},
+      "stats": {
+        "peak_memory": 156450816
+      },
+      "samples": null
+    }
+  ],
+  "provenance": {
+    "source_format": "pytest-benchmark",
+    "source_file": null,
+    "source_checksum": null,
+    "warnings": []
+  }
+}

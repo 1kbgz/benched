@@ -392,6 +392,28 @@ def test_report_publishes_baseline_for_one_run(tmp_path, capsys):
     assert len(filtered["differences"]) == 1
 
 
+def test_report_baseline_history_pairs_each_run_before_plotting(tmp_path, capsys):
+    results = Path(__file__).parents[2] / "docs/examples/pytest/version-history"
+    runs = [load_run(path) for path in sorted(results.rglob("*.json"))]
+    args = ["report", "--results-dir", str(results), "--baseline-history", "implementation=pandas", "--output", str(tmp_path)]
+    assert main([*args, "--format", "html", "--format", "terminal", "--parameter", "size=1000"]) == 0
+    data = json.loads((tmp_path / "data/report.json").read_bytes())
+    Draft202012Validator(json.loads(schema_path("report").read_bytes())).validate(data)
+    terminal = capsys.readouterr().out
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert len(runs) == 4
+    for run, row in zip(runs, data["baseline"]["differences"], strict=True):
+        expected = compare_baseline(run, key="implementation", value="pandas")
+        ratio = next(d.ratio for d in expected.differences if d.benchmark_id == row["benchmark_id"])
+        assert row["run_id"] == run.run_id
+        assert row["ratio"] == ratio
+        label = ", ".join(f"{name} {version}" for name, version in sorted(run.environment.packages.items()))
+        assert label in html and label in terminal
+        assert f"{ratio:.3g}×" in html and f"{ratio:.3g}×" in terminal
+    assert main([*args, "--latest-per-benchmark"]) == 2
+    assert "complete runs" in capsys.readouterr().err
+
+
 def test_report_baseline_rejects_multiple_runs_and_escapes_html(tmp_path, capsys):
     source = load_run(FIXTURES / "canonical-run-v1.json")
     tag = "<b>solver</b>"

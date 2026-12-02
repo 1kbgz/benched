@@ -242,7 +242,9 @@ def _report(arguments: list[str]) -> int:
     parser.add_argument("--output", default="build/benched")
     parser.add_argument("--metric", choices=SUPPORTED_METRICS)
     parser.add_argument("--preset")
-    parser.add_argument("--baseline", metavar="KEY=VALUE", help="compare variants within one run (default: latest successful run)")
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument("--baseline", metavar="KEY=VALUE", help="compare variants within one run (default: latest successful run)")
+    baseline.add_argument("--baseline-history", metavar="KEY=VALUE", help="compare variants separately in each selected run")
     parser.add_argument(
         "--benchx-comparison", nargs=2, type=Path, metavar=("DOCUMENT", "MEASUREMENTS"), help="write HTML from a saved BenchX variants comparison"
     )
@@ -287,6 +289,8 @@ def _report(arguments: list[str]) -> int:
         raise ReportError("--latest-per-benchmark cannot be combined with --latest")
     if options.latest_per_benchmark and options.selectors:
         raise ReportError("--latest-per-benchmark cannot be combined with explicit selectors")
+    if options.baseline_history is not None and options.latest_per_benchmark:
+        raise ReportError("--baseline-history requires complete runs; use --latest N or run selectors")
     filters = _filters(options)
     if not filters.statuses and options.baseline is None:
         filters = replace(filters, statuses=("success",))
@@ -310,7 +314,7 @@ def _report(arguments: list[str]) -> int:
         config,
         selected_runs,
         filters=filters,
-        baseline=options.baseline,
+        baseline=options.baseline_history if options.baseline_history is not None else options.baseline,
         reporter_names=tuple(options.formats or ("terminal",)),
         output=output,
         metric=options.metric or "median",

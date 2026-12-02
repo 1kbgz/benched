@@ -77,8 +77,8 @@ def test_report_includes_peak_memory_metric():
     assert report["benchmarks"][0]["series"][0]["metrics"]["peak_memory"] == 67_108_864
 
 
-def test_baseline_report_requires_one_run():
-    with pytest.raises(ReportError, match="exactly one run"):
+def test_baseline_history_identifies_run_without_a_matching_pair():
+    with pytest.raises(ReportError, match="run first: no measurements"):
         compile_report(_runs(), baseline="solver=mosek")
 
 
