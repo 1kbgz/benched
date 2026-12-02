@@ -236,4 +236,5 @@ jq -e '(.failed_invariants | length == 0) and (.missing | length == 0)
 ```
 
 Keep the JSON with the CI artifacts to inspect the paired effects and caveats.
-For a within-run comparison of libraries, see [the BenchX variants example](embed-benchx-comparison.md).
+To publish the comparison, save its measurement files too and follow
+[How to embed a BenchX comparison in Sphinx](embed-benchx-comparison.md).

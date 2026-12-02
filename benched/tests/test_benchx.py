@@ -6,6 +6,7 @@ import pytest
 
 from benched.benchx import load_comparison, load_measurements, measurement_values
 from benched.model import SchemaError
+from benched.reporters import benchx_table
 
 EXAMPLE = Path(__file__).parents[2] / "docs/examples/benchx"
 
@@ -24,6 +25,44 @@ def test_reads_saved_variants_with_separate_medians_and_paired_effects():
     assert first.verdict == "improved"
     assert "baseline: env-mismatch" in first.caveats
     assert report.rows[-1].verdict == "no-change-detected"
+
+
+def test_compares_subject_trees_with_shared_revision_and_workload(tmp_path):
+    document = json.loads((EXAMPLE / "comparison.json").read_bytes())
+    unit = document["units"][0]
+    document["units"] = [unit]
+    document["sides"] = {"varying": "provenance.subject_tree", "baseline": "base-tree", "contender": "head-tree"}
+    params = document["selector"]["params"]
+    params.update(profile="revisions", baseline="base-tree")
+    del params["parameter"]
+    workload = unit["workload"]
+    workload["parameters"]["implementation"] = "pandas"
+    used = unit["used"][:2]
+    unit.update(used=used, excluded=[], unmatched_differences=["/benchmark/revision/key"])
+    path = tmp_path / "comparison.json"
+    path.write_text(json.dumps(document))
+    with ZipFile(EXAMPLE / "measurements.zip") as archive:
+        template = json.loads(archive.read(archive.namelist()[0]))
+    for ref, tree, value in zip(used, ["head-tree", "base-tree"], [3, 5], strict=True):
+        template["ingest_key"] = ref["ingest_key"]
+        template["coordinates"]["workload"] = workload
+        template["provenance"]["subject_tree"] = tree
+        template["measurement"]["observations"] = [value]
+        (tmp_path / f"{tree}.json").write_text(json.dumps(template))
+
+    report = load_comparison(path, tmp_path)
+    (row,) = report.rows
+    assert (report.baseline, report.contender) == ("base-tree", "head-tree")
+    assert (row.baseline, row.contender) == (5, 3)
+    assert row.parameters == workload["parameters"]
+    assert row.effect == unit["effect"]["value"]
+    assert row.verdict == unit["verdict"]
+    assert "Other recorded differences: /benchmark/revision/key" in benchx_table(report).notes
+
+    template["provenance"]["subject_tree"] = "unexpected-tree"
+    (tmp_path / "base-tree.json").write_text(json.dumps(template))
+    with pytest.raises(SchemaError, match="unexpected comparison side"):
+        load_comparison(path, tmp_path)
 
 
 def test_directory_input_preserves_indeterminate_and_excludes_unused_measurements(tmp_path):
