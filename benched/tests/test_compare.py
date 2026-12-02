@@ -55,6 +55,25 @@ def test_peak_memory_is_lower_is_better_and_gateable():
     assert regression_gate(result, parse_threshold("peak_memory:20")) is True
 
 
+def test_compare_selects_peak_memory_first_recorded_in_head():
+    base = _run("base", 10)
+    timing = base.measurements[0]
+    memory = replace(timing, benchmark_id=timing.benchmark_id + ":peak-memory", unit="bytes", stats={"peak_memory": 100})
+    head = replace(base, run_id="head", measurements=(timing, memory))
+
+    (added,) = compare_runs(base, head, metric="peak_memory").differences
+    assert (added.benchmark_id, added.status) == (memory.benchmark_id, "added")
+
+
+def test_compare_keeps_missing_peak_memory_incompatible():
+    base = _run("base", 100, metric="peak_memory")
+    head = _run("head", 10)
+    (difference,) = compare_runs(base, head, metric="peak_memory").differences
+
+    assert difference.status == "incompatible"
+    assert difference.reason == "metric 'peak_memory' is unavailable"
+
+
 def test_gates_tracked_values_with_a_negative_baseline():
     result = compare_runs(_run("base", -10, metric="value"), _run("head", -8, metric="value"), metric="value")
 
