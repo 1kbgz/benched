@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Benched report example &#8212; Benched v0.7.0</title>
+    <title>Benched report examples &#8212; Benched v0.7.0</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/fuma.css?v=ca04d621" />
     <link rel="stylesheet" type="text/css" href="../../_static/fuma-code.css?v=a950e949" />
@@ -81,7 +81,7 @@
 <ul class="fd-tree">
   <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
-      <span class="fd-link-text">Benched report example</span>
+      <span class="fd-link-text">Benched report examples</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -136,7 +136,13 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#embedded-report">Embedded report</a>
+    <a href="#track-a-project-s-benchmark-suite-over-time">Track a project’s benchmark suite over time</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-pandas-and-polars-in-one-run">Compare pandas and Polars in one run</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-the-same-workload-across-library-versions">Compare the same workload across library versions</a>
   </li>
 </ul>
 </div>
@@ -145,19 +151,244 @@
   <main id="fd-main">
     <article class="fd-page">
       <div class="fd-prose">
-  <section class="tex2jax_ignore mathjax_ignore" id="benched-report-example">
-<h1>Benched report example<a class="headerlink" href="#benched-report-example" title="Link to this heading">¶</a></h1>
-<p>This page embeds a Benched report directly in Sphinx. Benched records
-pytest-benchmark measurements in the active Python environment, keeps immutable
-history, compares saved runs, and generates static reports for standalone sites or
-existing documentation.</p>
-<section id="embedded-report">
-<h2>Embedded report<a class="headerlink" href="#embedded-report" title="Link to this heading">¶</a></h2>
-<p>This report exercises Benched’s own benchmark suite, synthetic history generator,
-Sphinx extension, and packaged Web Component. The documentation build records the
-current suite once, then backfills 30 revisions across five machines and three Python
-versions.</p>
-<benched-report src="../../_static/benched/reports/docs-results-2229a24466a9.json" view="trend" metric="median" x-axis="version" data-theme="inherit"></benched-report></section>
+  <section class="tex2jax_ignore mathjax_ignore" id="benched-report-examples">
+<h1>Benched report examples<a class="headerlink" href="#benched-report-examples" title="Link to this heading">¶</a></h1>
+<section id="track-a-project-s-benchmark-suite-over-time">
+<h2>Track a project’s benchmark suite over time<a class="headerlink" href="#track-a-project-s-benchmark-suite-over-time" title="Link to this heading">¶</a></h2>
+<p>Run the suite at each revision you want to track. From the project root:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>run<span class="w"> </span>--results-dir<span class="w"> </span>benchmark-results<span class="w"> </span>benchmarks
+git<span class="w"> </span>add<span class="w"> </span>benchmark-results/
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Record benchmark results"</span>
+</pre></div>
+</div>
+<p>A Sphinx page under <code class="docutils literal notranslate"><span class="pre">docs/</span></code> can chart that history with
+<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">benched::</span> <span class="pre">../benchmark-results</span></code> and <code class="docutils literal notranslate"><span class="pre">:view:</span> <span class="pre">trend</span></code>. Select a benchmark in
+the chart to follow its median runtime. This example uses Benched’s own suite.
+The docs build measures it once and generates a synthetic history of 30 revisions
+across five machines. See <a class="reference internal" href="how-to/publish-results-with-git.html"><span class="std std-doc">how to publish results with Git</span></a>
+for the CI workflow.</p>
+<benched-report src="../../_static/benched/reports/docs-results-e0f00c02b678.json" view="trend" metric="median" x-axis="version" data-theme="inherit"></benched-report></section>
+<section id="compare-pandas-and-polars-in-one-run">
+<h2>Compare pandas and Polars in one run<a class="headerlink" href="#compare-pandas-and-polars-in-one-run" title="Link to this heading">¶</a></h2>
+<p>How long does each library take to sum the same Int64 series? The
+<a class="reference download internal" download="" href="../../_downloads/0324d8a1e4a4c159ef38aab1f9062534/test_series_sum.py"><code class="xref download docutils literal notranslate"><span class="pre">standalone</span> <span class="pre">benchmark</span></code></a> calls
+the same <a class="reference download internal" download="" href="../../_downloads/5a5a0963efa4f25c97c145ec90cb0203/series_sum.py"><code class="xref download docutils literal notranslate"><span class="pre">workload</span></code></a> for each library
+at three sizes. It constructs the series before timing and checks the sum afterward.
+From <code class="docutils literal notranslate"><span class="pre">docs/examples/pytest</span></code>, with Benched, pandas, and Polars installed:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>benched<span class="w"> </span>run
+benched<span class="w"> </span>report<span class="w"> </span>latest<span class="w"> </span>--baseline<span class="w"> </span><span class="nv">implementation</span><span class="o">=</span>pandas<span class="w"> </span>--format<span class="w"> </span>html<span class="w"> </span>--output<span class="w"> </span>build/comparison
+</pre></div>
+</div>
+<p>Open <code class="docutils literal notranslate"><span class="pre">build/comparison/index.html</span></code> to see the chart and both timings.
+This embedded chart pins one saved run. Each bar shows Polars median time
+divided by pandas median time for the same size. At 1× the times are equal.
+At 0.5× Polars takes half as long.</p>
+<figure class="benched-ratio-chart"><figcaption>Contender / implementation=pandas (median). The vertical mark is 1×.</figcaption><dl><dt>test_series_sum.py::test_series_sum (size=1000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="9.2978%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.0979×</span></dd><dt>test_series_sum.py::test_series_sum (size=100000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="67.197%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.707×</span></dd><dt>test_series_sum.py::test_series_sum (size=1000000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="89.011%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.937×</span></dd></dl></figure><table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Run 6f4fe7ca539a46fc990fc42962d3422c compared with implementation=pandas</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Benchmark</p></th>
+<th class="head"><p>size</p></th>
+<th class="head"><p>implementation</p></th>
+<th class="head"><p>implementation=pandas (median)</p></th>
+<th class="head"><p>Contender (median)</p></th>
+<th class="head"><p>Ratio</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000</p></td>
+<td><p>polars</p></td>
+<td><p>2.125e-06 seconds</p></td>
+<td><p>2.08e-07 seconds</p></td>
+<td><p>0.0979×</p></td>
+</tr>
+<tr class="row-odd"><td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>100000</p></td>
+<td><p>polars</p></td>
+<td><p>8.542e-06 seconds</p></td>
+<td><p>6.042e-06 seconds</p></td>
+<td><p>0.707×</p></td>
+</tr>
+<tr class="row-even"><td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000000</p></td>
+<td><p>polars</p></td>
+<td><p>7.8e-05 seconds</p></td>
+<td><p>7.308e-05 seconds</p></td>
+<td><p>0.937×</p></td>
+</tr>
+</tbody>
+</table>
+<p>Packages: pandas 2.2.3, polars 1.32.3</p>
+<p>Suite revision: d0d53899b4f79b0fee6d8ad05fe88ef0f1370ae9</p>
+</section>
+<section id="compare-the-same-workload-across-library-versions">
+<h2>Compare the same workload across library versions<a class="headerlink" href="#compare-the-same-workload-across-library-versions" title="Link to this heading">¶</a></h2>
+<p>Does the relative cost change when either library changes? These four runs cross
+two pandas releases with two Polars releases. All use the same suite revision,
+machine, Python 3.12, and NumPy 2.2.6. Each bar compares timings from one run.
+Read down a group to compare version pairs at a fixed input size.</p>
+<figure class="benched-ratio-chart"><figcaption>Contender / implementation=pandas (median). The vertical mark is 1×.</figcaption><dl><dt>test_series_sum.py::test_series_sum (size=1000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:21.012172+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="9.2978%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.0979×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:25.148381+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="7.7693%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.0818×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:29.277708+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="8.944%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.0941×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:32.837754+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="9.2978%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.0979×</span></dd><dt>test_series_sum.py::test_series_sum (size=100000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:21.012172+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="67.197%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.707×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:25.148381+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="66.41%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.699×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:29.277708+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="67.852%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.714×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:32.837754+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="66.235%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.697×</span></dd><dt>test_series_sum.py::test_series_sum (size=1000000, implementation=polars)</dt><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:21.012172+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="89.011%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.937×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.2.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:25.148381+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="89.104%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.938×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.32.3 · docs-example · 2026-12-02T04:35:29.277708+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="88.934%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.936×</span></dd><dd style="display:grid;grid-template-columns:minmax(0,1fr) minmax(4rem,10rem) 6ch;gap:.5em;align-items:center"><span style="overflow-wrap:anywhere">pandas 2.3.3, polars 1.35.2 · docs-example · 2026-12-02T04:35:32.837754+00:00</span><svg aria-hidden="true" width="100%" height="14"><rect x="0%" y="3" height="8" width="88.968%" fill="#4183ae"/><line x1="95%" x2="95%" y1="0" y2="14" stroke="currentColor"/></svg><span>0.937×</span></dd></dl></figure><table class="docutils align-default" id="id2">
+<caption><span class="caption-text">4 runs compared with implementation=pandas</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Run</p></th>
+<th class="head"><p>Machine</p></th>
+<th class="head"><p>Versions</p></th>
+<th class="head"><p>Benchmark</p></th>
+<th class="head"><p>size</p></th>
+<th class="head"><p>implementation</p></th>
+<th class="head"><p>implementation=pandas (median)</p></th>
+<th class="head"><p>Contender (median)</p></th>
+<th class="head"><p>Ratio</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>6f4fe7ca539a46fc990fc42962d3422c</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000</p></td>
+<td><p>polars</p></td>
+<td><p>2.125e-06 seconds</p></td>
+<td><p>2.08e-07 seconds</p></td>
+<td><p>0.0979×</p></td>
+</tr>
+<tr class="row-odd"><td><p>6f4fe7ca539a46fc990fc42962d3422c</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>100000</p></td>
+<td><p>polars</p></td>
+<td><p>8.542e-06 seconds</p></td>
+<td><p>6.042e-06 seconds</p></td>
+<td><p>0.707×</p></td>
+</tr>
+<tr class="row-even"><td><p>6f4fe7ca539a46fc990fc42962d3422c</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000000</p></td>
+<td><p>polars</p></td>
+<td><p>7.8e-05 seconds</p></td>
+<td><p>7.308e-05 seconds</p></td>
+<td><p>0.937×</p></td>
+</tr>
+<tr class="row-odd"><td><p>024525999c5c457ea812e184bacffd3e</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000</p></td>
+<td><p>polars</p></td>
+<td><p>2.042e-06 seconds</p></td>
+<td><p>1.67e-07 seconds</p></td>
+<td><p>0.0818×</p></td>
+</tr>
+<tr class="row-even"><td><p>024525999c5c457ea812e184bacffd3e</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>100000</p></td>
+<td><p>polars</p></td>
+<td><p>8.583e-06 seconds</p></td>
+<td><p>6e-06 seconds</p></td>
+<td><p>0.699×</p></td>
+</tr>
+<tr class="row-odd"><td><p>024525999c5c457ea812e184bacffd3e</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.2.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000000</p></td>
+<td><p>polars</p></td>
+<td><p>7.788e-05 seconds</p></td>
+<td><p>7.304e-05 seconds</p></td>
+<td><p>0.938×</p></td>
+</tr>
+<tr class="row-even"><td><p>b10d1e22ff644c66ad2e9df0b61107ef</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000</p></td>
+<td><p>polars</p></td>
+<td><p>2.209e-06 seconds</p></td>
+<td><p>2.08e-07 seconds</p></td>
+<td><p>0.0941×</p></td>
+</tr>
+<tr class="row-odd"><td><p>b10d1e22ff644c66ad2e9df0b61107ef</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>100000</p></td>
+<td><p>polars</p></td>
+<td><p>8.458e-06 seconds</p></td>
+<td><p>6.041e-06 seconds</p></td>
+<td><p>0.714×</p></td>
+</tr>
+<tr class="row-even"><td><p>b10d1e22ff644c66ad2e9df0b61107ef</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.32.3</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000000</p></td>
+<td><p>polars</p></td>
+<td><p>7.767e-05 seconds</p></td>
+<td><p>7.271e-05 seconds</p></td>
+<td><p>0.936×</p></td>
+</tr>
+<tr class="row-odd"><td><p>df63e49b2ecc4306ac1d4d58110f1fb3</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000</p></td>
+<td><p>polars</p></td>
+<td><p>2.125e-06 seconds</p></td>
+<td><p>2.08e-07 seconds</p></td>
+<td><p>0.0979×</p></td>
+</tr>
+<tr class="row-even"><td><p>df63e49b2ecc4306ac1d4d58110f1fb3</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>100000</p></td>
+<td><p>polars</p></td>
+<td><p>8.666e-06 seconds</p></td>
+<td><p>6.042e-06 seconds</p></td>
+<td><p>0.697×</p></td>
+</tr>
+<tr class="row-odd"><td><p>df63e49b2ecc4306ac1d4d58110f1fb3</p></td>
+<td><p>docs-example</p></td>
+<td><p>pandas 2.3.3, polars 1.35.2</p></td>
+<td><p>test_series_sum.py::test_series_sum</p></td>
+<td><p>1000000</p></td>
+<td><p>polars</p></td>
+<td><p>7.808e-05 seconds</p></td>
+<td><p>7.313e-05 seconds</p></td>
+<td><p>0.937×</p></td>
+</tr>
+</tbody>
+</table>
+<p>To repeat the matrix, run this from <code class="docutils literal notranslate"><span class="pre">docs/examples/pytest</span></code>. The
+<a class="reference download internal" download="" href="../../_downloads/03b2120558756c84ebe3d5d0d35aa4c8/pyproject.toml"><code class="xref download docutils literal notranslate"><span class="pre">suite</span> <span class="pre">configuration</span></code></a> lists
+<code class="docutils literal notranslate"><span class="pre">packages</span> <span class="pre">=</span> <span class="pre">[&quot;pandas&quot;,</span> <span class="pre">&quot;polars&quot;]</span></code>, so each run saves both installed versions.
+Here uv prepares the environments and Benched records one run per pair.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="k">for</span><span class="w"> </span>pandas<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">2</span>.2.3<span class="w"> </span><span class="m">2</span>.3.3<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span>polars<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span>.32.3<span class="w"> </span><span class="m">1</span>.35.2<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>uv<span class="w"> </span>run<span class="w"> </span>--isolated<span class="w"> </span>--no-project<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--with<span class="w"> </span>benched<span class="w"> </span>--with<span class="w"> </span><span class="nv">numpy</span><span class="o">==</span><span class="m">2</span>.2.6<span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>--with<span class="w"> </span><span class="s2">"pandas==</span><span class="nv">$pandas</span><span class="s2">"</span><span class="w"> </span>--with<span class="w"> </span><span class="s2">"polars==</span><span class="nv">$polars</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">      </span>benched<span class="w"> </span>run<span class="w"> </span>--results-dir<span class="w"> </span>my-history
+<span class="w">  </span><span class="k">done</span>
+<span class="k">done</span>
+benched<span class="w"> </span>report<span class="w"> </span>--results-dir<span class="w"> </span>my-history<span class="w"> </span>--baseline-history<span class="w"> </span><span class="nv">implementation</span><span class="o">=</span>pandas<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--format<span class="w"> </span>html<span class="w"> </span>--output<span class="w"> </span>build/version-comparison
+</pre></div>
+</div>
+<p>Commit <code class="docutils literal notranslate"><span class="pre">my-history/</span></code> with the suite. To embed the chart in a Sphinx page beside
+that directory, use:</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-comparison</span><span class="p">::</span> my-history
+   <span class="nc">:baseline-history:</span> implementation=pandas
+</pre></div>
+</div>
+<p>For pandas versus your own library, substitute its distribution name in
+<code class="docutils literal notranslate"><span class="pre">packages</span></code> and install the release or checkout you want to measure in each
+environment. Keep the implementation parameter names stable across runs.</p>
+</section>
 </section>
 
 
@@ -194,7 +425,13 @@ versions.</p>
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#embedded-report">Embedded report</a>
+    <a href="#track-a-project-s-benchmark-suite-over-time">Track a project’s benchmark suite over time</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-pandas-and-polars-in-one-run">Compare pandas and Polars in one run</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compare-the-same-workload-across-library-versions">Compare the same workload across library versions</a>
   </li>
 </ul>
 
