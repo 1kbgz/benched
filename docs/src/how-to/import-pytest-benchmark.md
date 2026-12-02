@@ -41,7 +41,11 @@ stable replacement.
 For function-valued parameters, give each pytest case a stable label with
 `pytest.mark.parametrize(..., ids=...)`. Benched uses the function name and the
 pytest case label to match measurements across processes. Existing Benched
-history with a recorded case label gets the same IDs when read.
+history with a recorded case label gets the same IDs when read. Use the function
+name shown in the report with `--parameter` or `--baseline`, for example
+`benched compare latest --baseline operation=parse`. If two different functions
+match the baseline name for the same workload, use the exact parameter value
+from `benched show latest`.
 
 ## Choose whether to keep samples
 

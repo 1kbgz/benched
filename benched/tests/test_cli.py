@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 from benched.cli import main
 from benched.compare import compare_baseline
 from benched.model import Report, load_run, schema_path
+from benched.query import encode_benchmark_id
 from benched.storage import save_run
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -88,6 +89,27 @@ def test_compare_separates_timing_and_peak_memory(tmp_path, capsys):
     assert main([*args, "--fail-if", "peak_memory:5%"]) == 1
     rows = capsys.readouterr().out.splitlines()[2:]
     assert len(rows) == 1 and rows[0].startswith("regressed") and rows[0].endswith(memory.benchmark_id)
+
+
+def test_select_function_parameter_by_reported_name(tmp_path, capsys):
+    project = str(_pyproject(tmp_path))
+    run = load_run(FIXTURES / "canonical-run-v1.json")
+    run = replace(run, provenance=replace(run.provenance, source_format="pytest-benchmark"))
+    measurements = []
+    for case, name, addr in [("math", "math", "0x10"), ("left", "format", "0x20"), ("right", "format", "0x30")]:
+        params = {"op": f"UNSERIALIZABLE[<function {name} at {addr}>]"}
+        case_id = encode_benchmark_id("test_op", params, pytest_case=case)
+        measurements.append(replace(run.measurements[0], benchmark_id=case_id, parameters=params, parameter_id=case))
+    save_run(str(tmp_path / "results"), replace(run, measurements=tuple(measurements)))
+
+    assert main(["show", "latest", "--pyproject", project, "--parameter", "op=format"]) == 0
+    assert len(json.loads(capsys.readouterr().out)["measurements"]) == 2
+    compare = ["compare", "latest", "--pyproject", project, "--baseline"]
+    assert main([*compare, "op=math"]) == 0
+    assert len(capsys.readouterr().out.splitlines()[2:]) == 2
+    assert main([*compare, "op=format"]) == 2
+    assert "ambiguous baseline" in capsys.readouterr().err
+    assert main([*compare, "op=" + measurements[1].parameters["op"]]) == 0
 
 
 def test_compare_context_mismatch_has_distinct_exit_code(tmp_path, capsys):

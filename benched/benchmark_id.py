@@ -10,19 +10,19 @@ PEAK_MEMORY_SUFFIX = ":peak-memory"
 _FUNCTION_REPR = re.compile(r"UNSERIALIZABLE\[<function (.+) at 0x[0-9a-fA-F]+>\]")
 
 
-def pytest_parameters(parameters: Mapping[str, Any]) -> dict[str, Any]:
+def pytest_parameter_value(value: Any) -> Any:
     """Display pytest-benchmark's serialized Python functions without process addresses."""
+    if isinstance(value, str) and (match := _FUNCTION_REPR.fullmatch(value)):
+        return match[1]
+    if isinstance(value, list):
+        return [pytest_parameter_value(item) for item in value]
+    if isinstance(value, dict):
+        return {key: pytest_parameter_value(item) for key, item in value.items()}
+    return value
 
-    def stable(value: Any) -> Any:
-        if isinstance(value, str) and (match := _FUNCTION_REPR.fullmatch(value)):
-            return match[1]
-        if isinstance(value, list):
-            return [stable(item) for item in value]
-        if isinstance(value, dict):
-            return {key: stable(item) for key, item in value.items()}
-        return value
 
-    return {name: stable(value) for name, value in parameters.items()}
+def pytest_parameters(parameters: Mapping[str, Any]) -> dict[str, Any]:
+    return {name: pytest_parameter_value(value) for name, value in parameters.items()}
 
 
 def encode_benchmark_id(base: str, parameters: Mapping[str, Any], *, pytest_case: str | None = None) -> str:
