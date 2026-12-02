@@ -400,7 +400,7 @@ def test_report_baseline_history_pairs_each_run_before_plotting(tmp_path, capsys
     data = json.loads((tmp_path / "data/report.json").read_bytes())
     Draft202012Validator(json.loads(schema_path("report").read_bytes())).validate(data)
     terminal = capsys.readouterr().out
-    html = (tmp_path / "index.html").read_text()
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert len(runs) == 4
     for run, row in zip(runs, data["baseline"]["differences"], strict=True):
         expected = compare_baseline(run, key="implementation", value="pandas")
