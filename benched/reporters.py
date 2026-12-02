@@ -129,10 +129,7 @@ def benchx_table(report: VariantComparison) -> BaselineTable:
             ]
         )
     method = f"Method: {report.method}" + (" (local-only comparison)" if report.local_only else "")
-    notes = [method]
-    if differences := sorted({path for row in report.rows for path in row.unmatched_differences}):
-        notes.append("Other recorded differences: " + ", ".join(differences))
-    return BaselineTable(f"{report.contender} compared with {report.baseline}", headers, rows, notes)
+    return BaselineTable(f"{report.contender} compared with {report.baseline}", headers, rows, [method])
 
 
 class TerminalReporter:
