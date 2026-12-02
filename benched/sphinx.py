@@ -202,9 +202,7 @@ def _table(title: str, headers: list[str], rows: list[list[str]]) -> nodes.table
 
 
 def _comparison_nodes(table: BaselineTable) -> list[nodes.Node]:
-    node = _table(table.title, table.headers, table.rows)
-    node["support_smartquotes"] = False
-    return [node, *(nodes.paragraph(text=note) for note in table.notes)]
+    return [_table(table.title, table.headers, table.rows), *(nodes.paragraph(text=note) for note in table.notes)]
 
 
 def _native_comparison(source: str, directory: Path, options: dict[str, Any]) -> list[nodes.Node]:

@@ -244,7 +244,7 @@ def _report(arguments: list[str]) -> int:
     parser.add_argument("--preset")
     parser.add_argument("--baseline", metavar="KEY=VALUE", help="compare variants within one run (default: latest successful run)")
     parser.add_argument(
-        "--benchx-comparison", nargs=2, type=Path, metavar=("DOCUMENT", "MEASUREMENTS"), help="write HTML from a saved BenchX comparison"
+        "--benchx-comparison", nargs=2, type=Path, metavar=("DOCUMENT", "MEASUREMENTS"), help="write HTML from a saved BenchX variants comparison"
     )
     parser.add_argument("--latest", type=int, metavar="N")
     parser.add_argument("--latest-per-benchmark", action="store_true")
