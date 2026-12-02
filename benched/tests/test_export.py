@@ -46,6 +46,15 @@ def test_tabulate_keeps_rows_rectangular_across_parameter_sets():
     assert rows[1]["median"] == 0.00012
 
 
+def test_tabulate_preserves_iterations_parameter_and_timing_statistics():
+    run = _run(compute={"iterations": 10000}, parse={})
+    columns, (compute, parse) = tabulate([run])
+
+    assert len(columns) == len(set(columns))
+    assert (compute["iterations"], compute["stats.iterations"]) == (10000, 100)
+    assert (parse["iterations"], parse["stats.iterations"]) == (None, 100)
+
+
 def test_tabulate_rejects_empty_selection_and_column_collisions():
     with pytest.raises(ExportError, match="no measurements match"):
         tabulate([_run()], filters=RunFilters(group="missing"))

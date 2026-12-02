@@ -46,18 +46,20 @@ def tabulate(runs: Sequence[Run], *, filters: RunFilters | None = None) -> tuple
             selected.append((run, measurement))
     if not selected:
         raise ExportError("no measurements match the current filters")
-    value_column = "value"
-    if "value" in stat_names and "value" in parameter_names:
-        while value_column in parameter_names or value_column in stat_names:
-            value_column = f"stats.{value_column}"
-        stat_names.remove("value")
-        stat_names.add(value_column)
-
-    collisions = sorted((parameter_names | stat_names) & (set(FIXED_COLUMNS) | label_columns) | (parameter_names & stat_names))
+    collisions = sorted((parameter_names | stat_names) & (set(FIXED_COLUMNS) | label_columns))
     if collisions:
         raise ExportError(f"column names collide: {', '.join(collisions)}")
 
-    columns = (*FIXED_COLUMNS, *sorted(label_columns), *sorted(parameter_names), *sorted(stat_names))
+    stat_columns = {name: name for name in stat_names}
+    used = parameter_names | stat_names
+    for name in sorted(parameter_names & stat_names):
+        column = f"stats.{name}"
+        while column in used:
+            column = f"stats.{column}"
+        stat_columns[name] = column
+        used.add(column)
+
+    columns = (*FIXED_COLUMNS, *sorted(label_columns), *sorted(parameter_names), *sorted(stat_columns.values()))
     rows: list[dict[str, Any]] = []
     for run, measurement in selected:
         row: dict[str, Any] = dict.fromkeys(columns)
@@ -80,7 +82,7 @@ def tabulate(runs: Sequence[Run], *, filters: RunFilters | None = None) -> tuple
         )
         row.update({f"machine_label.{key}": value for key, value in run.machine.labels.items()})
         row.update(measurement.parameters)
-        row.update((value_column if key == "value" else key, value) for key, value in measurement.stats.items())
+        row.update((stat_columns[key], value) for key, value in measurement.stats.items())
         rows.append(row)
     return columns, tuple(rows)
 
