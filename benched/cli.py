@@ -28,7 +28,7 @@ from .hooks import PluginError
 from .pytest_import import PytestImportError, PytestImportOptions, import_pytest_benchmarks
 from .query import QueryError, RunFilters, apply_aliases, filter_measurements, filter_runs, latest_measurements, parse_parameter, resolve_selector
 from .report import ReportError, generate_report
-from .reporters import ReporterError, benchx_table, write_comparison_html
+from .reporters import ReporterError, benchx_table, difference_values, write_comparison_html
 from .runner import RunnerError, collect_benchmarks, run_benchmarks
 from .serve import ServeError, serve
 from .storage import StorageError, compact_runs, read_runs
@@ -180,20 +180,13 @@ def _show(arguments: list[str]) -> int:
     return 0
 
 
-def _display_number(value: float | None) -> str:
-    return "-" if value is None else f"{value:.6g}"
-
-
 def _print_comparison(comparison: RunComparison, *, header: str | None = None) -> None:
     print(header or f"base {comparison.base_run_id}  head {comparison.head_run_id}  metric {comparison.metric}")
     print(f"{'status':<13} {'base':>12} {'head':>12} {'delta':>12} {'change':>10}  benchmark")
     for difference in comparison.differences:
-        percent = "-" if difference.percent is None else f"{difference.percent:+.2f}%"
+        base, head, delta, percent = difference_values(difference)
         detail = f" ({difference.reason})" if difference.reason else ""
-        print(
-            f"{difference.status:<13} {_display_number(difference.base):>12} {_display_number(difference.head):>12} "
-            f"{_display_number(difference.delta):>12} {percent:>10}  {difference.benchmark_id}{detail}"
-        )
+        print(f"{difference.status:<13} {base:>12} {head:>12} {delta:>12} {percent:>10}  {difference.benchmark_id}{detail}")
     for warning in comparison.warnings:
         print(f"warning: {warning}", file=sys.stderr)
 

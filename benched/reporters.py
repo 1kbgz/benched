@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Protocol, TextIO
 
 from .benchx import VariantComparison
+from .compare import Difference
 from .model import Report
 from .query import split_benchmark_id
 
@@ -45,6 +46,14 @@ class BaselineTable:
     headers: list[str]
     rows: list[list[str]]
     notes: list[str]
+
+
+def difference_values(difference: Difference) -> tuple[str, str, str, str]:
+    def number(value: float | None) -> str:
+        return "-" if value is None else f"{value:.6g}"
+
+    percent = "-" if difference.percent is None else f"{difference.percent:+.2f}%"
+    return number(difference.base), number(difference.head), number(difference.delta), percent
 
 
 def comparison_values(base: float | None, head: float | None, unit: str, ratio: float | None) -> list[str]:

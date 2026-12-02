@@ -373,13 +373,61 @@ def test_sphinx_baseline_matches_cli_and_tracks_latest_run(tmp_path, capsys):
     assert "Suite revision: def456 (dirty working tree)" in html
 
 
+def test_sphinx_compares_two_pinned_runs(tmp_path, capsys):
+    source, output = tmp_path / "docs", tmp_path / "html"
+    source.mkdir()
+    _configuration(source)
+    results = str(source / "runs")
+    base = load_run(FIXTURES / "canonical-run-v1.json")
+    original = replace(base.measurements[0], stats={"ops": 50})
+    removed = replace(original, benchmark_id="legacy")
+    added = replace(original, benchmark_id="new")
+    base = replace(base, measurements=(original, removed))
+    head = replace(base, run_id="run-002", measurements=(replace(original, stats={"ops": 75}), added))
+    save_run(results, base)
+    save_run(results, head)
+    (source / "index.rst").write_text(
+        "Benchmarks\n==========\n\n.. benched-comparison:: runs\n   :base: run-001\n   :head: run-002\n   :metric: ops\n"
+    )
+    assert main(["compare", base.run_id, head.run_id, "--results-dir", results, "--metric", "ops"]) == 0
+    cli = capsys.readouterr().out
+    assert re.search(r"improved\s+50\s+75\s+25\s+\+50.00%", cli)
+    args = ["-W", "-b", "html", str(source), str(output)]
+    assert build_main(args) == 0
+    page = (output / "index.html").read_text()
+    for cell in (original.benchmark_id, "improved", "50", "75", "25", "+50.00%", "ops/s", "added", "removed"):
+        assert f">{cell}<" in page
+    assert base.run_id in page and head.run_id in page
+
+    save_run(results, replace(head, run_id="newer-run", ended_at="2026-12-01T05:05:00+00:00", measurements=(replace(original, stats={"ops": 100}),)))
+    assert build_main(args) == 0
+    assert ">+50.00%<" in (output / "index.html").read_text()
+
+
+def test_sphinx_rejects_incompatible_run_pair(tmp_path, capsys):
+    _configuration(tmp_path)
+    run = load_run(FIXTURES / "canonical-run-v1.json")
+    results = str(tmp_path / "runs")
+    save_run(results, run)
+    save_run(results, replace(run, run_id="other", subject=replace(run.subject, name="different-subject")))
+    (tmp_path / "index.rst").write_text("Runs\n====\n\n.. benched-comparison:: runs\n   :base: run-001\n   :head: other\n")
+    assert build_main(["-W", "-b", "html", str(tmp_path), str(tmp_path / "html")]) != 0
+    assert "incompatible runs: subject differs" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(
     ("options", "message"),
     [
         ("", "requires :results:"),
+        ("   :base: old\n", "both :base: and :head:"),
+        ("   :head: new\n", "both :base: and :head:"),
+        ("   :base: old\n   :head: new\n   :baseline: size=1\n", "choose one comparison source"),
+        ("   :base: old\n   :head: new\n   :results: results\n", "choose one comparison source"),
+        ("   :base: old\n   :head: new\n   :selector: latest\n", ":selector: requires :baseline:"),
         ("   :results: missing.zip\n", "cannot read BenchX comparison"),
         ("   :results: results\n   :baseline: solver=x\n", "choose one comparison source"),
-        ("   :results: results\n   :selector: latest\n", "require a Benched :baseline:"),
+        ("   :results: results\n   :selector: latest\n", ":selector: requires :baseline:"),
+        ("   :results: results\n   :metric: mean\n", ":metric: requires a native Benched comparison"),
         ("   :baseline: solver\n", "baseline must use KEY=VALUE"),
     ],
 )
