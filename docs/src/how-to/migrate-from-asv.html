@@ -340,9 +340,10 @@ measurement. Omit it to plot both machines’ histories. Machine labels appear i
 the trend’s recent-values table and in export columns such as <code class="docutils literal notranslate"><span class="pre">machine_label.gpu</span></code>.</p>
 <p>To replace code that traversed ASV result arrays, read canonical runs and pass
 them to <code class="docutils literal notranslate"><span class="pre">tabulate</span></code>. Each row contains the run ID, benchmark ID, parameters, unit
-and available statistics. If a parameter is named <code class="docutils literal notranslate"><span class="pre">value</span></code>, its column keeps that
-name and the tracked statistic moves to <code class="docutils literal notranslate"><span class="pre">stats.value</span></code>. Benched repeats the
-<code class="docutils literal notranslate"><span class="pre">stats.</span></code> prefix if that name is also in use. The sorting example above has only a <code class="docutils literal notranslate"><span class="pre">size</span></code> parameter:</p>
+and available statistics. When a parameter and statistic share a name, the parameter
+keeps its column and the statistic gets a <code class="docutils literal notranslate"><span class="pre">stats.</span></code> prefix (for example,
+<code class="docutils literal notranslate"><span class="pre">iterations</span></code> and <code class="docutils literal notranslate"><span class="pre">stats.iterations</span></code>). Benched repeats the prefix if the column
+name is already in use. The sorting example above has only a <code class="docutils literal notranslate"><span class="pre">size</span></code> parameter:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">benched.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">tabulate</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">benched.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_runs</span>
 

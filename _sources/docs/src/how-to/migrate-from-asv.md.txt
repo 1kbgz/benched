@@ -194,9 +194,10 @@ the trend's recent-values table and in export columns such as `machine_label.gpu
 
 To replace code that traversed ASV result arrays, read canonical runs and pass
 them to `tabulate`. Each row contains the run ID, benchmark ID, parameters, unit
-and available statistics. If a parameter is named `value`, its column keeps that
-name and the tracked statistic moves to `stats.value`. Benched repeats the
-`stats.` prefix if that name is also in use. The sorting example above has only a `size` parameter:
+and available statistics. When a parameter and statistic share a name, the parameter
+keeps its column and the statistic gets a `stats.` prefix (for example,
+`iterations` and `stats.iterations`). Benched repeats the prefix if the column
+name is already in use. The sorting example above has only a `size` parameter:
 
 ```python
 from benched.export import tabulate
