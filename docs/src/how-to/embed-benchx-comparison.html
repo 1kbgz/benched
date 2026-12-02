@@ -137,6 +137,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#publish-a-comparison-of-two-checkouts">Publish a comparison of two checkouts</a>
+  </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#publish-the-comparison-as-standalone-html">Publish the comparison as standalone HTML</a>
   </li>
@@ -203,13 +206,29 @@
 <p>Each timing is the median of the per-attempt medians used in the comparison. The ratio divides the contender timing by the baseline timing. BenchX calculates the paired effect across rounds and supplies the verdict. A negative effect means less time for this operation. BenchX flagged a difference between the requested and observed worker environments on both sides of this run.</p>
 <section id="embed-a-saved-comparison">
 <h2>Embed a saved comparison<a class="headerlink" href="#embed-a-saved-comparison" title="Link to this heading">¶</a></h2>
-<p>Enable <code class="docutils literal notranslate"><span class="pre">benched.sphinx</span></code> in your Sphinx extensions. Give the directive a BenchX variants comparison saved with <code class="docutils literal notranslate"><span class="pre">bx</span> <span class="pre">compare</span> <span class="pre">--json</span></code> and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.</p>
+<p>Enable <code class="docutils literal notranslate"><span class="pre">benched.sphinx</span></code> in your Sphinx extensions. Give the directive a BenchX variants or revisions comparison saved with <code class="docutils literal notranslate"><span class="pre">bx</span> <span class="pre">compare</span> <span class="pre">--json</span></code> and the directory of measurement files from the same run. Both paths are relative to the page. To select a single workload, supply its exact name.</p>
 <div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">benched-comparison</span><span class="p">::</span> comparison.json
    <span class="nc">:results:</span> results
    <span class="nc">:benchmark:</span> bench_series_sum
 </pre></div>
 </div>
 <p>The directive reads version 0.1.0 comparison and measurement documents with the observation median estimator. It also accepts a ZIP of the measurement JSON files at the archive root. Sphinx builds the table offline and uses its theme to render it. An indeterminate verdict includes BenchX’s reason. An incomplete set of referenced files produces a build error.</p>
+<section id="publish-a-comparison-of-two-checkouts">
+<h3>Publish a comparison of two checkouts<a class="headerlink" href="#publish-a-comparison-of-two-checkouts" title="Link to this heading">¶</a></h3>
+<p>Run the same suite in two prepared checkouts. Save the measurement files with
+<code class="docutils literal notranslate"><span class="pre">--out</span></code> and the comparison document with <code class="docutils literal notranslate"><span class="pre">--json</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bx<span class="w"> </span>compare<span class="w"> </span>../wt-base<span class="w"> </span>../wt-head<span class="w"> </span>--profile<span class="w"> </span>revisions<span class="w"> </span>--adapter<span class="w"> </span>pyperf<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--suite<span class="w"> </span>benchmarks.py<span class="w"> </span>--rounds<span class="w"> </span><span class="m">6</span><span class="w"> </span>--no-ingest<span class="w"> </span>--out<span class="w"> </span>results<span class="w"> </span>--json<span class="w"> </span>&gt;<span class="w"> </span>comparison.json
+</pre></div>
+</div>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">comparison.json</span></code> and <code class="docutils literal notranslate"><span class="pre">results</span></code> to the directive above or to the HTML
+command below. The column headings identify the subject trees recorded by
+BenchX. Each row keeps its workload parameters, so a suite that measures pandas
+and Polars at three sizes has six rows. The paired effect and verdict come from
+the saved comparison. If BenchX reports other differences between the two
+checkouts, such as a change in the benchmark code, their field paths appear
+below the table.</p>
+</section>
 </section>
 <section id="publish-the-comparison-as-standalone-html">
 <h2>Publish the comparison as standalone HTML<a class="headerlink" href="#publish-the-comparison-as-standalone-html" title="Link to this heading">¶</a></h2>
@@ -664,6 +683,9 @@ bx<span class="w"> </span>compare<span class="w"> </span>.<span class="w"> </spa
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
     <a href="#embed-a-saved-comparison">Embed a saved comparison</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#publish-a-comparison-of-two-checkouts">Publish a comparison of two checkouts</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#publish-the-comparison-as-standalone-html">Publish the comparison as standalone HTML</a>
