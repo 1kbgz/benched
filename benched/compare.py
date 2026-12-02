@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from .identity import machines_match
 from .model import MachineInfo, Measurement, Run
-from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, split_benchmark_id
+from .query import PEAK_MEMORY_SUFFIX, RunFilters, encode_benchmark_id, filter_measurements, matches_parameter, split_benchmark_id
 
 SUPPORTED_METRICS = ("median", "mean", "min", "max", "ops", "peak_memory", "value")
 
@@ -211,7 +211,12 @@ def compare_baseline(
         if measurement.benchmark_id in skip_ids or key not in measurement.parameters or not _matches_metric(measurement, metric):
             continue
         pair = _pair_id(measurement, key)
-        if measurement.parameters[key] == value:
+        if matches_parameter(run, measurement, key, value):
+            if pair in baselines and baselines[pair].parameters[key] != measurement.parameters[key]:
+                raise CompareError(
+                    f"ambiguous baseline {key}={value!r}: {baselines[pair].benchmark_id} and {measurement.benchmark_id}; "
+                    "select the exact recorded parameter value from benched show"
+                )
             baselines[pair] = measurement
         else:
             variants.setdefault(pair, []).append(measurement)

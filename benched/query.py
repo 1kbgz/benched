@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from typing import Any
 
-from .benchmark_id import PEAK_MEMORY_SUFFIX, encode_benchmark_id, split_benchmark_id  # noqa: F401 (re-export PEAK_MEMORY_SUFFIX)
+from .benchmark_id import PEAK_MEMORY_SUFFIX, encode_benchmark_id, pytest_parameter_value, split_benchmark_id  # noqa: F401 (re-export PEAK_MEMORY_SUFFIX)
 from .model import Measurement, Run
 from .storage import StoredRun
 
@@ -36,6 +36,13 @@ class RunFilters:
     parameters: dict[str, Any] = field(default_factory=dict)
 
 
+def matches_parameter(run: Run, measurement: Measurement, key: str, value: Any) -> bool:
+    if key not in measurement.parameters:
+        return False
+    recorded = measurement.parameters[key]
+    return recorded == value or (run.provenance.source_format == "pytest-benchmark" and pytest_parameter_value(recorded) == value)
+
+
 def filter_measurements(run: Run, filters: RunFilters) -> tuple[Measurement, ...]:
     measurements: list[Measurement] = []
     for measurement in run.measurements:
@@ -46,7 +53,7 @@ def filter_measurements(run: Run, filters: RunFilters) -> tuple[Measurement, ...
                 continue
         if filters.group is not None and measurement.group != filters.group:
             continue
-        if any(key not in measurement.parameters or measurement.parameters[key] != value for key, value in filters.parameters.items()):
+        if any(not matches_parameter(run, measurement, key, value) for key, value in filters.parameters.items()):
             continue
         measurements.append(measurement)
     return tuple(measurements)
