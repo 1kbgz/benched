@@ -1,6 +1,6 @@
 {
   "name": "benched",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Easy benchmarking",
   "repository": "git@github.com:1kbgz/benched.git",
   "author": "the benched authors <dev@1kbgz.com>",
