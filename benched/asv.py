@@ -53,7 +53,8 @@ def _mapping(value: Any, field_name: str) -> dict[str, Any]:
 def _load_json(path: Path) -> dict[str, Any]:
     try:
         with path.open(encoding="utf-8") as file:
-            return _mapping(json.load(file), str(path))
+            # ASV writes a bare NaN for skipped benchmarks. Treat it like a missing result.
+            return _mapping(json.load(file, parse_constant=lambda _: None), str(path))
     except (OSError, json.JSONDecodeError) as error:
         raise AsvImportError(f"cannot read ASV JSON {path}: {error}") from error
 

@@ -97,7 +97,7 @@ def _matches_metric(measurement: Measurement, metric: str) -> bool:
     return measurement.stats.keys() != {"peak_memory"}
 
 
-def _metric(measurement: Measurement, metric: str) -> float | None:
+def metric_value(measurement: Measurement, metric: str) -> float | None:
     value = measurement.stats.get(metric)
     if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
         return float(value)
@@ -109,16 +109,16 @@ def _difference(benchmark_id: str, base: Measurement | None, head: Measurement |
     assert measurement is not None
     if base is None:
         return Difference(
-            benchmark_id, measurement.nodeid, measurement.name, "added", measurement.unit, None, _metric(measurement, metric), None, None, None
+            benchmark_id, measurement.nodeid, measurement.name, "added", measurement.unit, None, metric_value(measurement, metric), None, None, None
         )
     if head is None:
         return Difference(
-            benchmark_id, measurement.nodeid, measurement.name, "removed", measurement.unit, _metric(measurement, metric), None, None, None, None
+            benchmark_id, measurement.nodeid, measurement.name, "removed", measurement.unit, metric_value(measurement, metric), None, None, None, None
         )
     if base.unit != head.unit:
         return Difference(benchmark_id, head.nodeid, head.name, "incompatible", head.unit, None, None, None, None, None, "unit differs")
-    base_value = _metric(base, metric)
-    head_value = _metric(head, metric)
+    base_value = metric_value(base, metric)
+    head_value = metric_value(head, metric)
     if base_value is None or head_value is None:
         return Difference(
             benchmark_id,
