@@ -8,7 +8,7 @@ from typing import Any, TextIO, TypedDict
 import pluggy
 
 from .benchmark_id import pytest_parameters
-from .compare import SUPPORTED_METRICS, CompareError, compare_baseline
+from .compare import SUPPORTED_METRICS, CompareError, compare_baseline, metric_value
 from .config import Config
 from .hooks import ReportHookContext, call_hook, create_plugin_manager
 from .model import Identity, Measurement, Report, Run
@@ -83,11 +83,7 @@ def _run_summary(run: Run) -> dict[str, Any]:
 
 
 def _metrics(measurement: Measurement) -> dict[str, float | None]:
-    metrics: dict[str, float | None] = {}
-    for metric in SUPPORTED_METRICS:
-        value = measurement.stats.get(metric)
-        metrics[metric] = float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
-    return metrics
+    return {metric: metric_value(measurement, metric) for metric in SUPPORTED_METRICS}
 
 
 def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, baseline: str | None = None, metric: str = "median") -> Report:

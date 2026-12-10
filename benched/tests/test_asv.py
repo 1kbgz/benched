@@ -94,6 +94,35 @@ def test_converts_asv_v2_parameter_axes_statistics_and_identity(tmp_path):
     assert run.provenance.warnings == ("1 ASV measurements have no result",)
 
 
+def test_reports_skipped_asv_results_from_new_and_existing_history(tmp_path):
+    results = _write_asv_results(tmp_path)
+    source = next(results.glob("ci/*virtualenv*.json"))
+    document = _result_v2()
+    row = document["results"]["bench.ParseSuite.time_parse"]
+    row[0][-1] = row[5][-1] = float("nan")
+    row[7][-1] = [float("nan")]
+    source.write_text(json.dumps(document), encoding="utf-8")
+
+    history = tmp_path / "history"
+    imported = import_asv_results(results, str(history), AsvIdentityOptions(suite_name="suite"))
+    assert imported.runs[0].provenance.warnings == ("1 ASV measurements have no result",)
+    stored = next(history.rglob("*.json"))
+    saved = json.loads(stored.read_bytes(), parse_constant=pytest.fail)
+    finite, *_, skipped = saved["measurements"]
+    assert skipped["stats"]["median"] is None
+    assert skipped["samples"] is None
+
+    # Older Benched releases wrote the ASV sentinel into the saved statistics.
+    skipped["stats"].update(median=float("nan"), mean=float("nan"), min=float("nan"), max=float("nan"))
+    stored.write_text(json.dumps(saved), encoding="utf-8")
+    output = tmp_path / "site"
+    assert main(["report", "--results-dir", str(history), "--format", "html", "--output", str(output)]) == 0
+    report = json.loads((output / "data/report.json").read_bytes(), parse_constant=pytest.fail)
+    metrics = {b["benchmark_id"]: b["series"][0]["metrics"] for b in report["benchmarks"]}
+    assert metrics[skipped["benchmark_id"]]["median"] is None
+    assert metrics[finite["benchmark_id"]]["median"] == 0.1
+
+
 @pytest.mark.parametrize(
     ("ram", "expected"),
     [
@@ -219,10 +248,11 @@ def test_skips_result_without_benchmark_metadata(tmp_path):
     )
 
 
-def test_expands_failed_parameterized_asv_benchmark(tmp_path):
+@pytest.mark.parametrize("missing", [None, float("nan")], ids=["null", "nan"])
+def test_expands_failed_parameterized_asv_benchmark(tmp_path, missing):
     source = tmp_path / "result.json"
     document = _result_v2()
-    document["results"]["bench.ParseSuite.time_parse"][0] = None
+    document["results"]["bench.ParseSuite.time_parse"][0] = missing
     source.write_text(json.dumps(document), encoding="utf-8")
 
     run = convert_asv_result(source, _benchmarks(), AsvIdentityOptions(suite_name="suite"))

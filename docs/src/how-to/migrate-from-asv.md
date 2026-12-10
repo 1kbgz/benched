@@ -74,7 +74,9 @@ benched serve build/migrated-benchmarks --open
 Keep the original ASV results as a backup until the generated report contains the
 expected machines, revisions, subject versions, parameter axes, and benchmark values.
 ASV samples and available v2 statistics are preserved; unavailable parameterized
-results remain explicit null measurements.
+results remain explicit null measurements, including cases ASV marked as skipped
+with `NaN`. If a browser rejects an older report containing `NaN`, regenerate the
+report from the saved Benched runs and rebuild any Sphinx pages that embed it.
 
 ## Convert a benchmark class to pytest
 
