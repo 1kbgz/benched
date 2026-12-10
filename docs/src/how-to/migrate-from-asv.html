@@ -231,7 +231,9 @@ benched<span class="w"> </span>serve<span class="w"> </span>build/migrated-bench
 <p>Keep the original ASV results as a backup until the generated report contains the
 expected machines, revisions, subject versions, parameter axes, and benchmark values.
 ASV samples and available v2 statistics are preserved; unavailable parameterized
-results remain explicit null measurements.</p>
+results remain explicit null measurements, including cases ASV marked as skipped
+with <code class="docutils literal notranslate"><span class="pre">NaN</span></code>. If a browser rejects an older report containing <code class="docutils literal notranslate"><span class="pre">NaN</span></code>, regenerate the
+report from the saved Benched runs and rebuild any Sphinx pages that embed it.</p>
 </section>
 <section id="convert-a-benchmark-class-to-pytest">
 <h2>Convert a benchmark class to pytest<a class="headerlink" href="#convert-a-benchmark-class-to-pytest" title="Link to this heading">¶</a></h2>
