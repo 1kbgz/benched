@@ -145,6 +145,9 @@ items = "items"
 ```
 
 Use the same units on both sides. Benched applies aliases when reading history.
+The merged series uses the name, node ID, and group from the newest matching run.
+Benched warns if the units or parameters differ across runs with the same
+benchmark ID.
 A case with `size=64` joins on
 `benchmarks/test_sort.py::test_sort:track:items|size=64`. For keys containing
 spaces or punctuation, copy the encoded ID from `benched show latest`.

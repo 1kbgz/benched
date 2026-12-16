@@ -112,28 +112,23 @@ def compile_report(runs: Sequence[Run], *, filters: RunFilters | None = None, ba
     for run in ordered_runs:
         for measurement in filter_measurements(run, active_filters):
             parameters = pytest_parameters(measurement.parameters) if run.provenance.source_format == "pytest-benchmark" else measurement.parameters
-            benchmark = benchmarks.get(measurement.benchmark_id)
-            if benchmark is None:
-                new_benchmark: _Benchmark = {
-                    "benchmark_id": measurement.benchmark_id,
-                    "nodeid": measurement.nodeid,
-                    "name": measurement.name,
-                    "group": measurement.group,
-                    "parameters": parameters,
-                    "unit": measurement.unit,
-                    "series": [],
-                }
-                benchmarks[measurement.benchmark_id] = new_benchmark
-                benchmark = new_benchmark
-            elif (
-                benchmark["nodeid"] != measurement.nodeid
-                or benchmark["name"] != measurement.name
-                or benchmark["group"] != measurement.group
-                or benchmark["parameters"] != parameters
-                or benchmark["unit"] != measurement.unit
-            ):
-                warnings.add(f"benchmark metadata differs across runs: {measurement.benchmark_id}")
-            benchmark["series"].append({"run_id": run.run_id, "metrics": _metrics(measurement)})
+            previous = benchmarks.get(measurement.benchmark_id)
+            if previous is not None:
+                if previous["parameters"] != parameters:
+                    warnings.add(f"benchmark parameters differ across runs: {measurement.benchmark_id}")
+                if previous["unit"] != measurement.unit:
+                    warnings.add(f"benchmark unit differs across runs: {measurement.benchmark_id}")
+            series = previous["series"] if previous is not None else []
+            series.append({"run_id": run.run_id, "metrics": _metrics(measurement)})
+            benchmarks[measurement.benchmark_id] = {
+                "benchmark_id": measurement.benchmark_id,
+                "nodeid": measurement.nodeid,
+                "name": measurement.name,
+                "group": measurement.group,
+                "parameters": parameters,
+                "unit": measurement.unit,
+                "series": series,
+            }
     if not benchmarks:
         raise ReportError("no measurements match the report filters")
 
