@@ -8,7 +8,7 @@ from jsonschema import Draft202012Validator
 
 from benched.cli import main
 from benched.compare import compare_baseline
-from benched.model import Report, load_run, schema_path
+from benched.model import Provenance, Report, load_run, schema_path
 from benched.query import encode_benchmark_id
 from benched.storage import save_run
 
@@ -318,7 +318,7 @@ def test_compact_archives_history_and_keeps_it_queryable(tmp_path, capsys):
     assert "nothing to compact" in capsys.readouterr().out
 
 
-def test_aliases_unify_renamed_benchmark_history(tmp_path, capsys):
+def test_aliases_unify_renamed_benchmark_history(tmp_path):
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text(
         f"""
@@ -336,15 +336,25 @@ problem_size = "size"
 """.strip(),
         encoding="utf-8",
     )
-    old = _save_comparison_run(tmp_path, "imported-run", "2026-01-01T00:00:00+00:00", 10.0)
+    latest = _save_comparison_run(tmp_path, "pytest-run", "2026-01-01T00:00:00+00:00", 10.0, provenance=Provenance(source_format="pytest-benchmark"))
     renamed = replace(
-        old.measurements[0],
+        latest.measurements[0],
         benchmark_id="suite.Old.time_parse|problem_size=100",
         nodeid="suite.Old.time_parse",
         name="suite.Old.time_parse",
+        group="suite.Old",
         parameters={"problem_size": 100},
     )
-    save_run(str(tmp_path / "results"), replace(old, run_id="asv-run", ended_at="2025-12-01T00:00:00+00:00", measurements=(renamed,)))
+    save_run(
+        str(tmp_path / "results"),
+        replace(
+            latest,
+            provenance=Provenance(source_format="asv"),
+            run_id="asv-run",
+            ended_at="2025-12-01T00:00:00+00:00",
+            measurements=(renamed,),
+        ),
+    )
     output = tmp_path / "aliased"
 
     exit_code = main(["report", "--format", "json", "--output", str(output), "--pyproject", str(pyproject)])
@@ -352,7 +362,12 @@ problem_size = "size"
     report = json.loads((output / "report.json").read_text(encoding="utf-8"))
     assert exit_code == 0
     assert [benchmark["benchmark_id"] for benchmark in report["benchmarks"]] == ["tests/test_parse.py::test_parse|size=100"]
-    assert [point["run_id"] for point in report["benchmarks"][0]["series"]] == ["asv-run", "imported-run"]
+    assert report["warnings"] == []
+    benchmark = report["benchmarks"][0]
+    assert benchmark["nodeid"] == "tests/test_parse.py::test_parse[100]"
+    assert benchmark["name"] == "test_parse[100]"
+    assert benchmark["group"] == "parse"
+    assert [point["run_id"] for point in benchmark["series"]] == ["asv-run", "pytest-run"]
 
 
 def test_report_publishes_baseline_for_one_run(tmp_path, capsys):
