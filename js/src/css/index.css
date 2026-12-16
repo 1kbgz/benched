@@ -11,6 +11,7 @@ benched-report {
   );
   background-color: transparent;
   display: block;
+  min-width: 0;
   margin: var(--wa-space-l, 1.5rem);
   color: inherit;
   font: inherit;
@@ -245,6 +246,14 @@ body:has(> benched-report.wa-dark:only-child) {
   margin-bottom: var(--wa-space-m, 1rem);
 }
 
+.benched-benchmark-select wa-option,
+.benched-benchmark-list a,
+.benched-trend-card-header a,
+.benched-view h2,
+.benched-view > .benched-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
 .benched-view h2 {
   font-size: var(--wa-font-size-m, 1rem);
   margin-block: 0 var(--wa-space-xs, 0.5rem);
@@ -435,6 +444,10 @@ benched-report :is(.benched-chart, .benched-mini-chart) :is(table, tr, td) {
     align-items: start;
     flex-direction: column;
     gap: var(--wa-space-2xs, 0.25rem);
+  }
+
+  .benched-benchmark-list span {
+    white-space: normal;
   }
 
   .benched-view {

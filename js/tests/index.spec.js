@@ -1060,6 +1060,84 @@ test.describe("Benched report", () => {
     });
   }
 
+  test("keeps commit labels short on matrix and detail axes", async ({
+    page,
+  }) => {
+    const data = largeReport(180, 2);
+    for (const [index, run] of data.runs.entries()) {
+      run.subject.version = null;
+      run.subject.revision = index
+        .toString(16)
+        .padStart(8, "0")
+        .padEnd(40, "b");
+    }
+    await page.route("**/report.json", (route) =>
+      route.fulfill({ json: data }),
+    );
+    await page.addInitScript(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+        if (/^0{6}[a-f0-9]{2,34}$/.test(text)) {
+          this.canvas.dataset.revision = text;
+        }
+        return draw.call(this, text, ...args);
+      };
+    });
+    await page.goto("/");
+    await select(page, ".benched-view-select", "trend");
+    for (const chart of [".benched-mini-chart", ".benched-chart"]) {
+      const plot = page.locator(chart).first();
+      await expect(
+        plot.locator("canvas[data-revision]").first(),
+      ).toHaveAttribute("data-revision", /^[a-f0-9]{8}$/);
+      await plot.hover({ position: { x: 100, y: 100 } });
+      await expect(
+        plot.locator('canvas[data-revision$="bbbbbbbb"]'),
+      ).toHaveCount(1);
+      if (chart === ".benched-mini-chart") {
+        await page.locator(".benched-trend-card-header a").first().click();
+      }
+    }
+  });
+
+  test("wraps long benchmark names within the report", async ({ page }) => {
+    const data = largeReport(2, 2);
+    const name = "test_parse[" + "long_parameter_".repeat(24) + "]";
+    data.benchmarks[0].name = name;
+    await page.route("**/report.json", (route) =>
+      route.fulfill({ json: data }),
+    );
+    await page.goto("/");
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page
+        .locator("benched-report")
+        .evaluate((element) => element.removeAttribute("benchmark"));
+      for (const [view, selector] of [
+        ["overview", ".benched-benchmark-list a"],
+        ["trend", ".benched-trend-card-header a"],
+        ["detail", ".benched-view h2"],
+        ["comparison", ".benched-table td:first-child"],
+      ]) {
+        if (view === "detail") {
+          await page.locator(".benched-trend-card-header a").first().click();
+        } else {
+          await select(page, ".benched-view-select", view);
+        }
+        const label = page.locator(selector).first();
+        await expect(label).toHaveText(name);
+        expect(
+          await label.evaluate(
+            (element) => element.getBoundingClientRect().width,
+          ),
+        ).toBeLessThan(width);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+      }
+    }
+  });
+
   test("renders and filters a realistic large multi-machine report", async ({
     page,
   }, testInfo) => {
