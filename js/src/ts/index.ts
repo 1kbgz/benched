@@ -126,6 +126,19 @@ function formatValue(value: number | null | undefined): string {
     : value.toLocaleString(undefined, { maximumSignificantDigits: 6 });
 }
 
+function versionTimeScale(labels: Map<number, string>) {
+  return {
+    // Allow extra space for ticks shifted inward at the edges of the chart.
+    tickMarkMaxCharacterLength: 11,
+    tickMarkFormatter: (time: Time) => {
+      const label = labels.get(Number(time)) ?? "";
+      if (label.length <= 8) return label;
+      if (/^[a-f0-9]+$/i.test(label)) return label.slice(0, 8);
+      return `${label.slice(0, 4)}…${label.slice(-3)}`;
+    },
+  };
+}
+
 function pythonFeatureVersion(value: string | undefined): string {
   const match = value?.match(/^(\d+)\.(\d+)/);
   return match ? `${match[1]}.${match[2]}` : (value ?? "unknown");
@@ -1092,12 +1105,7 @@ export class BenchedReport extends HTMLElement {
             }
           : undefined,
       timeScale:
-        this.xAxis === "version"
-          ? {
-              tickMarkFormatter: (time: Time) =>
-                axisLabels.get(Number(time)) ?? "",
-            }
-          : undefined,
+        this.xAxis === "version" ? versionTimeScale(axisLabels) : undefined,
     });
     const priceFormat = chartPriceFormat(
       points.map((point) => point.metrics[this.metric] as number),
@@ -1313,12 +1321,7 @@ export class BenchedReport extends HTMLElement {
                 }
               : undefined,
           timeScale:
-            this.xAxis === "version"
-              ? {
-                  tickMarkFormatter: (time: Time) =>
-                    axisLabels.get(Number(time)) ?? "",
-                }
-              : undefined,
+            this.xAxis === "version" ? versionTimeScale(axisLabels) : undefined,
         });
         const line = chart.addSeries(LineSeries, {
           color,
