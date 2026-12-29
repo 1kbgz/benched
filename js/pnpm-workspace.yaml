@@ -3,4 +3,5 @@ allowBuilds:
 
 overrides:
   cross-spawn@6: "^6.0.10"
+  parse5@7: "^8.1.1"
   shell-quote@1: "^1.11.0"
